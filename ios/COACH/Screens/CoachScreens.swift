@@ -645,6 +645,8 @@ struct QuestionnaireEditView: View {
     @State private var dirty = false
     @State private var optText: [String: String] = [:]
     @State private var askLeave = false
+    /// Red questions this screen turned back into a 1–5 scale; the coach still has to save.
+    @State private var retyped: [String] = []
     private let types = ["scale", "yesno", "multi", "text"]
     private let typeNames = ["Ocjena 1–5", "Da / Ne", "Više izbora", "Tekst"]
 
@@ -673,11 +675,13 @@ struct QuestionnaireEditView: View {
                 GhostButton(title: "Vrati zadana pitanja") {
                     q = Model.defaultQuestionnaire()
                     optText = [:]
+                    retyped = []
                     dirty = true
                 }
             }
             .padding(16)
         }
+        .onAppear { retype() }
         .scrollDismissesKeyboard(.interactively)
         .background(C.chalk)
         .navigationTitle("Jutarnji upitnik")
@@ -721,6 +725,20 @@ struct QuestionnaireEditView: View {
         q["id"] = "questionnaire"
         store.put(Store.config, q)
         dirty = false
+        retyped = []
+    }
+
+    /// Old versions let a coach make one of the three another type (athletes then answer "da" and nobody is ever red):
+    /// it goes back to a 1–5 scale as soon as the screen opens, and leaving asks to save.
+    private func retype() {
+        if dirty { return }
+        let wrong = Wellness.questionnaire(store)["questions"].list
+            .filter { RedFlag.counts($0.string("id")) && $0.string("type") != "scale" }
+            .map { $0.string("id") }
+        if wrong.isEmpty { return }
+        begin()
+        q["questions"] = .arr(q["questions"].list.map { wrong.contains($0.string("id")) ? RedFlag.fixed($0) : $0 })
+        retyped = RedFlag.ids.filter { wrong.contains($0) }
     }
 
     private func f(_ i: Int, _ key: String) -> Binding<String> {
@@ -745,10 +763,16 @@ struct QuestionnaireEditView: View {
         let one = gone.count == 1
         let lack: String = (one ? "Nedostaje: " : "Nedostaju: ") + gone.map { RedFlag.name($0) }.joined(separator: ", ")
         let why: String = (one ? ". Bez njega" : ". Bez njih") + " nitko ne može biti u crvenom."
+        let retypedText: String = retyped.count == 1
+            ? "Pitanje " + RedFlag.name(retyped[0]) + " nije bilo ocjena 1–5, sad je. Spremi upitnik da se crveno može računati."
+            : "Pitanja " + retyped.map { RedFlag.name($0) }.joined(separator: ", ") + " nisu bila ocjene 1–5, sad jesu. Spremi upitnik da se crveno može računati."
         return VStack(alignment: .leading, spacing: 10) {
             (Text("Tri pitanja s oznakom ") + Text("CRVENO").foregroundColor(C.coral).bold()
                 + Text(" zbrajaju se. Ako je zbroj niži od 7 (6 ili manje), sportaš je taj dan u crvenom. Možeš im mijenjati tekst, ali ne brisati ih ni okrenuti skalu."))
                 .font(C.text(14)).foregroundColor(.white).fixedSize(horizontal: false, vertical: true)
+            if !retyped.isEmpty {
+                Text(retypedText).font(C.bold(14)).foregroundColor(Color(hex: 0xFF8A80)).fixedSize(horizontal: false, vertical: true)
+            }
             if !gone.isEmpty {
                 Text(lack + why)
                     .font(C.bold(14)).foregroundColor(Color(hex: 0xFF8A80)).fixedSize(horizontal: false, vertical: true)
