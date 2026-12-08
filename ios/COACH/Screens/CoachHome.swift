@@ -80,6 +80,7 @@ struct CoachHome: View {
         case "c-comp":
             if let s = Comp.series(store, Demo.me).first { tab = 1; path.append(CoachRoute.series(Demo.me, s.key)) }
         case "c-settings": path.append(CoachRoute.settings)
+        case "c-quest": tab = 3; path.append(CoachRoute.questionnaire)
         default: break
         }
     }
@@ -286,9 +287,12 @@ struct AthletesTab: View {
     @Binding var path: NavigationPath
 
     var body: some View {
-        let free = Groups.unassigned(store)
+        let today = Fmt.today()
+        let free = RedFlag.redFirst(store, Groups.unassigned(store), today)
         let gid = Groups.selected(store)
-        let all = gid.isEmpty ? Groups.byName(store.all(Store.athletes)) : Groups.members(store, gid)
+        let all = RedFlag.redFirst(store, gid.isEmpty ? Groups.byName(store.all(Store.athletes)) : Groups.members(store, gid), today)
+        // everyone on this screen who is in the red today, in the order of the cards
+        let red = (all + free).filter { RedFlag.isRed(RedFlag.day(store, $0.string("id"), today)) }
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 TeamStrip(path: $path)
@@ -297,6 +301,7 @@ struct AthletesTab: View {
                              bg: C.coral, fg: C.night) { path.append(CoachRoute.groups) }
                 }
                 if !all.isEmpty { AttendanceRow(team: all) { path.append(CoachRoute.attendance) } }
+                if !red.isEmpty { RedBanner(text: red.map { Fmt.shortName($0.string("name")) }.joined(separator: "  ·  "), number: red.count) }
                 Text(("Danas, " + Fmt.dm(Date())).uppercased()).font(C.display(20)).foregroundColor(C.ink).padding(.top, 4)
                 ForEach(all, id: \.idKey) { at in
                     AthleteTodayCard(athlete: at).onTapGesture { path.append(CoachRoute.athlete(at.string("id"))) }
@@ -328,23 +333,30 @@ struct AthleteTodayCard: View {
     var body: some View {
         let d = store.doc(Store.daily, Model.dailyId(athlete.string("id"), Fmt.today()))
         let w = d?.bool("wellnessDone") ?? false
-        let flags = w ? CoachText.flags(d!) : ""
+        // in the red: sleep + rest + stress take the place of the other flags
+        let red = RedFlag.isRed(d)
+        let flags = w && !red ? CoachText.flags(d!) : ""
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                Initials(name: athlete.string("name"), size: 36)
+                Initials(name: athlete.string("name"), size: 36, bg: red ? C.alarm : C.carbon)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(athlete.string("name")).font(C.bold(15)).foregroundColor(C.ink)
                     Text(line(d)).font(C.text(12)).foregroundColor(C.muted)
+                    if red { Text(RedFlag.line(d)).font(C.bold(13)).foregroundColor(C.red).padding(.top, 2) }
                 }
                 Spacer(minLength: 4)
-                Tag(text: w ? "Upitnik ✓" : "Upitnik –", fg: w ? .white : C.ink, bg: w ? C.green : C.coralSoft)
+                if red {
+                    Tag(text: "CRVENO", fg: .white, bg: C.alarm)
+                } else {
+                    Tag(text: w ? "Upitnik ✓" : "Upitnik –", fg: w ? .white : C.ink, bg: w ? C.green : C.coralSoft)
+                }
             }
             if !flags.isEmpty { Text(flags).font(C.bold(13)).foregroundColor(C.red) }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(C.card))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(C.stone, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 14).fill(red ? C.redSoft : C.card))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(red ? C.red : C.stone, lineWidth: red ? 2 : 1))
         .contentShape(Rectangle())
     }
 
@@ -358,10 +370,31 @@ struct AthleteTodayCard: View {
 struct Initials: View {
     let name: String
     var size: CGFloat = 36
+    var bg: Color = C.carbon
     var body: some View {
         Text(Fmt.initials(name)).font(C.display(size * 0.4)).foregroundColor(.white)
             .frame(width: size, height: size)
-            .background(Circle().fill(C.carbon))
+            .background(Circle().fill(bg))
+    }
+}
+
+/// Alarm red: "DANAS U CRVENOM", who or how much, and a big number on the right.
+struct RedBanner: View {
+    let text: String
+    let number: Int
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Label12("Danas u crvenom", color: .white.opacity(0.85))
+                Text(text).font(C.bold(15)).foregroundColor(.white).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 6)
+            Text("\(number)").font(C.display(28)).foregroundColor(.white)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14).fill(C.alarm))
     }
 }
 

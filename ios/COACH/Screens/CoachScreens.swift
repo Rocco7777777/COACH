@@ -16,6 +16,7 @@ struct AthleteDetailView: View {
         let series: [Progress.Series] = Progress.build(store, athleteId).filter { $0.kind != Progress.comp }
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
+                RedSection(athleteId: athleteId)
                 tiles
                 attendance
                 CompSection(athleteId: athleteId, path: $path)
@@ -127,6 +128,75 @@ struct AthleteDetailView: View {
         Task { @MainActor in
             do { try await store.renameAthlete(athleteId, n) } catch { Toast.shared.show("Nije uspjelo: " + error.localizedDescription) }
         }
+    }
+}
+
+/// Sportaš u crvenom: today's sleep, rest and stress, and their sum on each of the last 14 days.
+struct RedSection: View {
+    @ObservedObject var store = Store.shared
+    let athleteId: String
+
+    var body: some View {
+        let d = RedFlag.day(store, athleteId, Fmt.today())
+        VStack(alignment: .leading, spacing: 8) {
+            if let s = RedFlag.sum(d), s < RedFlag.below {
+                RedBanner(text: "Zbroj san + odmor + stres: \(s) od \(RedFlag.top)", number: s)
+            }
+            if let sc = RedFlag.scores(d) {
+                HStack(spacing: 8) {
+                    ForEach(sc.indices, id: \.self) { i in tile(RedFlag.names[i], sc[i]) }
+                }
+                Text("1 = najgore, 5 = najbolje (kod stresa 5 = nimalo stresa).").font(C.text(12)).foregroundColor(C.muted)
+            }
+            RedStrip(athleteId: athleteId)
+        }
+    }
+
+    private func tile(_ name: String, _ v: Int?) -> some View {
+        VStack(spacing: 2) {
+            Label12(name)
+            Text(v.map { String($0) } ?? "–").font(C.display(26)).foregroundColor(v == nil ? C.muted : v! <= 2 ? C.red : C.ink)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: 14).fill(C.card))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(C.stone, lineWidth: 1))
+    }
+}
+
+/// ZADNJIH 14 DANA: one square a day, oldest first, with the sum; green from 7 up, red below, grey without one.
+struct RedStrip: View {
+    @ObservedObject var store = Store.shared
+    let athleteId: String
+
+    var body: some View {
+        let days = (0..<14).reversed().map { Fmt.addDays(Date(), -$0) }
+        let sums = days.map { RedFlag.sum(RedFlag.day(store, athleteId, Fmt.iso($0))) }
+        let reds = sums.filter { ($0 ?? RedFlag.below) < RedFlag.below }.count
+        Card {
+            Label12("Zadnjih 14 dana · zbroj od \(RedFlag.top)")
+            HStack(spacing: 3) {
+                ForEach(sums.indices, id: \.self) { i in square(sums[i]) }
+            }
+            .padding(.top, 10)
+            HStack {
+                Text(Fmt.dm(days[0])).font(C.text(11)).foregroundColor(C.muted)
+                Spacer()
+                Text("danas").font(C.text(11)).foregroundColor(C.muted)
+            }
+            .padding(.top, 4)
+            Text("Crveno \(reds) " + (reds == 1 ? "put" : "puta") + " u 14 dana. Sivo = upitnik nije ispunjen.")
+                .font(C.text(13)).foregroundColor(C.muted).padding(.top, 6)
+        }
+    }
+
+    private func square(_ s: Int?) -> some View {
+        let bg: Color = s == nil ? C.chip : s! < RedFlag.below ? C.alarm : C.green
+        return Text(s.map { String($0) } ?? " ")
+            .font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity, minHeight: 28)
+            .background(RoundedRectangle(cornerRadius: 6).fill(bg))
     }
 }
 
@@ -578,6 +648,7 @@ struct QuestionnaireEditView: View {
         let qs = shown["questions"].list
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                redNote(shown)
                 Text("Sportaši ga dobiju svako jutro. Kod ocjena neka 5 uvijek bude najbolje stanje, onda ti aplikacija crvenim označi loše dane.")
                     .font(C.text(14)).foregroundColor(C.muted)
                 ForEach(qs.indices, id: \.self) { i in card(qs, i) }
@@ -638,7 +709,9 @@ struct QuestionnaireEditView: View {
 
     private func save() {
         begin()
-        q["questions"] = .arr(q["questions"].list.filter { $0.isObject && !$0.string("text").trimmingCharacters(in: .whitespaces).isEmpty })
+        // the three red questions stay a 1–5 scale for everyone and never lose their text
+        let list = q["questions"].list.map { RedFlag.counts($0.string("id")) ? RedFlag.fixed($0) : $0 }
+        q["questions"] = .arr(list.filter { $0.isObject && !$0.string("text").trimmingCharacters(in: .whitespaces).isEmpty })
         q["id"] = "questionnaire"
         store.put(Store.config, q)
         dirty = false
@@ -660,40 +733,88 @@ struct QuestionnaireEditView: View {
         q["questions"] = .arr(list)
     }
 
+    /// Which three questions make an athlete red; and any of them this questionnaire lacks, with a way back.
+    private func redNote(_ shown: JSON) -> some View {
+        let gone = RedFlag.missing(shown)
+        let one = gone.count == 1
+        let lack: String = (one ? "Nedostaje: " : "Nedostaju: ") + gone.map { RedFlag.name($0) }.joined(separator: ", ")
+        let why: String = (one ? ". Bez njega" : ". Bez njih") + " nitko ne može biti u crvenom."
+        return VStack(alignment: .leading, spacing: 10) {
+            (Text("Tri pitanja s oznakom ") + Text("CRVENO").foregroundColor(C.coral).bold()
+                + Text(" zbrajaju se. Ako je zbroj niži od 7 (6 ili manje), sportaš je taj dan u crvenom. Možeš im mijenjati tekst, ali ne brisati ih ni okrenuti skalu."))
+                .font(C.text(14)).foregroundColor(.white).fixedSize(horizontal: false, vertical: true)
+            if !gone.isEmpty {
+                Text(lack + why)
+                    .font(C.bold(14)).foregroundColor(Color(hex: 0xFF8A80)).fixedSize(horizontal: false, vertical: true)
+                ForEach(gone, id: \.self) { id in
+                    Button { restore(id) } label: {
+                        Text("+ Vrati pitanje " + RedFlag.name(id)).font(C.display(13)).foregroundColor(C.night)
+                            .padding(.horizontal, 14).padding(.vertical, 9)
+                            .background(Capsule().fill(C.coral))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14).fill(C.carbon))
+    }
+
+    private func restore(_ id: String) {
+        guard let std = RedFlag.standard(id) else { return }
+        begin()
+        var list = q["questions"].list
+        list.append(std)
+        q["questions"] = .arr(list)
+    }
+
     private func card(_ qs: [JSON], _ i: Int) -> some View {
         let item = qs[i]
-        let type = item.string("type")
         let qid = item.string("id")
+        // sleep, rest and stress make an athlete red: they can't go, and they stay a 1–5 scale
+        let red = RedFlag.counts(qid)
+        let type = red ? "scale" : item.string("type")
+        let placeholder: String = red ? (RedFlag.standard(qid)?.string("text") ?? "") : "npr. Jesi li upaljen?"
         return Card {
             HStack(spacing: 6) {
                 Text("PITANJE \(i + 1)").font(C.display(15)).foregroundColor(C.ink)
-                Spacer()
+                if red { Tag(text: "CRVENO · " + RedFlag.name(qid).uppercased(), fg: .white, bg: C.alarm) }
+                Spacer(minLength: 4)
                 roundButton("arrow.up", bg: C.chalk, size: 36) { move(i, -1) }
                 roundButton("arrow.down", bg: C.chalk, size: 36) { move(i, 1) }
-                roundButton("xmark", bg: C.chalk, size: 36) {
-                    begin()
-                    var list = q["questions"].list
-                    if i < list.count { list.remove(at: i) }
-                    q["questions"] = .arr(list)
-                }
-            }
-            TextField("npr. Jesi li upaljen?", text: f(i, "text"), axis: .vertical).lineLimit(1...3).padding(.vertical, 10).input().padding(.top, 10)
-            FlowLayout(spacing: 6) {
-                ForEach(types.indices, id: \.self) { k in
-                    Chip(title: typeNames[k], on: types[k] == type) {
+                if !red {
+                    roundButton("xmark", bg: C.chalk, size: 36) {
                         begin()
-                        q["questions"][i]["type"] = .str(types[k])
-                        if types[k] == "multi" && !q["questions"][i]["options"].isArray { q["questions"][i]["options"] = .array() }
+                        var list = q["questions"].list
+                        if i < list.count { list.remove(at: i) }
+                        q["questions"] = .arr(list)
                     }
                 }
             }
-            .padding(.top, 4)
+            TextField(placeholder, text: f(i, "text"), axis: .vertical)
+                .lineLimit(1...3).padding(.vertical, 10).input().padding(.top, 10)
+            if !red {
+                FlowLayout(spacing: 6) {
+                    ForEach(types.indices, id: \.self) { k in
+                        Chip(title: typeNames[k], on: types[k] == type) {
+                            begin()
+                            q["questions"][i]["type"] = .str(types[k])
+                            if types[k] == "multi" && !q["questions"][i]["options"].isArray { q["questions"][i]["options"] = .array() }
+                        }
+                    }
+                }
+                .padding(.top, 4)
+            }
             if type == "scale" {
                 HStack(spacing: 10) {
                     Field(label: "1 znači") { TextField("Loše", text: f(i, "low")).input() }
                     Field(label: "5 znači") { TextField("Odlično", text: f(i, "high")).input() }
                 }
                 .padding(.top, 12)
+                if red {
+                    Text("Ne okreći skalu: 1 = najgore, 5 = najbolje.").font(C.text(12)).foregroundColor(C.muted).padding(.top, 6)
+                }
             } else if type == "multi" {
                 Field(label: "Ponuđeno (odvoji zarezom)") {
                     TextField("Listovi, Leđa, Koljena", text: Binding(get: {
@@ -707,7 +828,7 @@ struct QuestionnaireEditView: View {
                 }
                 .padding(.top, 12)
             }
-            if i > 0 && qs[i - 1].string("type") == "yesno" {
+            if !red && i > 0 && qs[i - 1].string("type") == "yesno" {
                 let on = item.bool("onlyIfYes")
                 Chip(title: (on ? "✓ " : "") + "Prikaži samo ako je prethodno DA", on: on) {
                     begin()

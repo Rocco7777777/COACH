@@ -188,15 +188,42 @@ enum Demo {
                 let sor = rnd.float() < 0.3
                 w["q_sore"] = .str(sor ? "da" : "ne")
                 if sor { w["q_where"] = [.str(sore[rnd.int(sore.count)])] }
-                s.seedPut(Store.daily, ["id": .str(Model.dailyId(t.0, d)), "athleteId": .str(t.0), "athleteName": .str(t.1), "date": .str(d),
-                                        "sleep": .num(6 + Double(rnd.int(7)) * 0.5), "protein": .num(Double(1 + rnd.int(3))),
-                                        "creatine": .num(rnd.float() < 0.8 ? 5 : 0),
-                                        "vitamins": ["Vitamin D", .str(rnd.bool() ? "Magnezij" : "Omega-3")],
-                                        "wellness": w, "wellnessLabels": labels, "wellnessDone": true])
+                // Ivan's last two weeks have two bad days and two without the questionnaire (sportaš u crvenom)
+                if t.0 == "demo_ivan" && i == 6 { w["q_sleep"] = 2; w["q_fatigue"] = 1; w["q_stress"] = 2 }
+                if t.0 == "demo_ivan" && i == 12 { w["q_sleep"] = 1; w["q_fatigue"] = 2; w["q_stress"] = 2 }
+                let doc: JSON = ["id": .str(Model.dailyId(t.0, d)), "athleteId": .str(t.0), "athleteName": .str(t.1), "date": .str(d),
+                                 "sleep": .num(6 + Double(rnd.int(7)) * 0.5), "protein": .num(Double(1 + rnd.int(3))),
+                                 "creatine": .num(rnd.float() < 0.8 ? 5 : 0),
+                                 "vitamins": ["Vitamin D", .str(rnd.bool() ? "Magnezij" : "Omega-3")],
+                                 "wellness": w, "wellnessLabels": labels, "wellnessDone": true]
+                // skipped only after every draw, so the rest of the demo stays as it was
+                if t.0 == "demo_ivan" && (i == 3 || i == 10) { continue }
+                s.seedPut(Store.daily, doc)
             }
         }
+        thisMorning(s, labels)
         competitions(s)
         s.seedDone()
+    }
+
+    /// This morning's questionnaire: Ivan and Petra in the red, Luka and Marko fine, Rocco not done yet.
+    private static func thisMorning(_ s: Store, _ labels: JSON) {
+        let day = Fmt.today()
+        // id, sleep, rest, mood, stress, hours slept, sore
+        let filled: [(String, Double, Double, Double, Double, Double, String)] = [
+            ("demo_ivan", 1, 2, 3, 1, 5.5, "Stražnja loža"), ("demo_petra", 2, 2, 3, 2, 6, ""),
+            ("demo_luka", 4, 4, 4, 5, 7.5, ""), ("demo_marko", 4, 3, 4, 4, 7, ""),
+        ]
+        for f in filled {
+            guard let name = team.first(where: { $0.0 == f.0 })?.1 else { continue }
+            var w: JSON = ["q_sleep": .num(f.1), "q_fatigue": .num(f.2), "q_mood": .num(f.3), "q_stress": .num(f.4),
+                           "q_sore": .str(f.6.isEmpty ? "ne" : "da")]
+            if !f.6.isEmpty { w["q_where"] = [.str(f.6)] }
+            if f.0 == "demo_ivan" { w["q_note"] = "Loše spavao, ispit sutra." }
+            s.seedPut(Store.daily, ["id": .str(Model.dailyId(f.0, day)), "athleteId": .str(f.0), "athleteName": .str(name), "date": .str(day),
+                                    "sleep": .num(f.5), "protein": 2, "creatine": 5, "vitamins": ["Vitamin D"],
+                                    "wellness": w, "wellnessLabels": labels, "wellnessDone": true])
+        }
     }
 
     /// Four disciplines, who competes in what, and three seasons of made-up results; and a picked set of

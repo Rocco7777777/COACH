@@ -46,6 +46,8 @@ enum C {
     /// Blue and red as text and lines.
     static let blue = dyn(0x2F5BFF, 0x7C97FF)
     static let red = dyn(0xC8223A, 0xFF6B7A)
+    /// The card of an athlete in the red today.
+    static let redSoft = dyn(0xFBE4E7, 0x3A1C22)
     static let coralSoft = dyn(0xFFE3E0, 0x43211E)
     static let blueSoft = dyn(0xE3E9FF, 0x1E2A55)
     static let greenSoft = dyn(0xDDF3E8, 0x12352A)
