@@ -333,9 +333,9 @@ struct AthleteTodayCard: View {
     var body: some View {
         let d = store.doc(Store.daily, Model.dailyId(athlete.string("id"), Fmt.today()))
         let w = d?.bool("wellnessDone") ?? false
-        // in the red: sleep + rest + stress take the place of the other flags
+        // in the red: sleep + rest + stress get their own line, the other flags (soreness, mood) stay under it
         let red = RedFlag.isRed(d)
-        let flags = w && !red ? CoachText.flags(d!) : ""
+        let flags = w ? CoachText.flags(d!, skip: red ? RedFlag.ids : []) : ""
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 Initials(name: athlete.string("name"), size: 36, bg: red ? C.alarm : C.carbon)
@@ -400,10 +400,11 @@ struct RedBanner: View {
 
 enum CoachText {
     /// Red flags from a day's wellness: soreness and low scores.
-    static func flags(_ d: JSON) -> String {
+    /// skip: answers shown elsewhere (the three of a red day).
+    static func flags(_ d: JSON, skip: [String] = []) -> String {
         let w = d["wellness"], labels = d["wellnessLabels"]
         var out: [String] = []
-        for k in w.keys.sorted() {
+        for k in w.keys.sorted() where !skip.contains(k) {
             let label = labels.has(k) ? labels.string(k) : k
             switch w[k] {
             case .num(let v) where v <= 2 && v.rounded() == v:

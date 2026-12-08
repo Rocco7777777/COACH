@@ -209,16 +209,22 @@ struct DayCard: View {
     var body: some View {
         let d = store.doc(Store.daily, Model.dailyId(athleteId, Fmt.iso(day)))
         let w = d?.bool("wellnessDone") ?? false
+        let red = RedFlag.isRed(d)
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text((Fmt.dayShort(day) + " " + Fmt.dm(day)).uppercased()).font(C.display(14)).foregroundColor(C.ink)
                 Spacer()
-                Tag(text: w ? "Upitnik ✓" : "Upitnik –", fg: w ? .white : C.ink, bg: w ? C.green : C.chalk)
+                if red {
+                    Tag(text: "CRVENO", fg: .white, bg: C.alarm)
+                } else {
+                    Tag(text: w ? "Upitnik ✓" : "Upitnik –", fg: w ? .white : C.ink, bg: w ? C.green : C.chalk)
+                }
             }
             if let d = d {
                 Text(line(d)).font(C.text(13)).foregroundColor(C.muted)
+                if red { Text(RedFlag.line(d)).font(C.bold(13)).foregroundColor(C.red).padding(.top, 2) }
                 if w {
-                    let f = CoachText.flags(d)
+                    let f = CoachText.flags(d, skip: red ? RedFlag.ids : [])
                     if !f.isEmpty { Text(f).font(C.bold(13)).foregroundColor(C.red).padding(.top, 2) }
                     Text(JournalTab.summary(d)).font(C.text(13)).foregroundColor(C.ink).padding(.top, 2)
                 }

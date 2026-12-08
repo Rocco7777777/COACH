@@ -19,9 +19,17 @@ enum RedFlag {
         return names[i]
     }
 
-    /// One answer: a whole number from 1 to 5, nil for anything else.
+    /// One answer: a whole number from 1 to 5 (also written as text, "3" or "3.0"), nil for anything else.
     static func score(_ v: JSON) -> Int? {
-        guard case .num(let x) = v, x.rounded() == x, x >= 1, x <= 5 else { return nil }
+        let x: Double
+        switch v {
+        case .num(let d): x = d
+        case .str(let t):
+            guard let d = Double(t.trimmingCharacters(in: .whitespaces)) else { return nil }
+            x = d
+        default: return nil
+        }
+        guard x.isFinite, x.rounded() == x, x >= 1, x <= 5 else { return nil }
         return Int(x)
     }
 
