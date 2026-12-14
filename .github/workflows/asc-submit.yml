@@ -1,0 +1,27 @@
+name: App Store submit
+
+# Rocco's ask in the project thread (2026-12-14, "iphone azuriraj sam odma"): version 1.3 of COACH (an unsent 1.2 or 1.1 draft becomes 1.3),
+# add the build and What's New, submit it to Apple and release it when approved. Runs once per push to this branch.
+on:
+  push:
+    branches: [asc-submit]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asc-submit
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Submit for Review
+        run: node asc-submit.mjs
