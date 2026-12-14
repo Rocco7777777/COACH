@@ -67,6 +67,8 @@ enum Model {
             let v = o.string(k).trimmingCharacters(in: .whitespaces)
             if !v.isEmpty { c[k] = .str(v) }
         }
+        let kgs = o.string("kgs").trimmingCharacters(in: .whitespaces)
+        if item.string("type") == "gym" && !kgs.isEmpty { c["kgs"] = .str(kgs) }
         if otherDistance(item, o) && o.string("target").trimmingCharacters(in: .whitespaces).isEmpty { c.remove("target") }
         if otherDistance(item, o) && Fmt.num(c.string("distance")) > 200 { c.remove("start") }
         return c
@@ -95,7 +97,7 @@ enum Model {
                 switch k {
                 case "sets": parts.append(v + (few(Int(Fmt.num(v))) ? " serije" : " serija"))
                 case "reps": parts.append(v + (hold(item) ? " s" : " pon."))
-                case "kg": parts.append(v + " kg")
+                case "kg": parts.append((kgsList(o).isEmpty ? v : kgsText(o)) + " kg")
                 default: parts.append("@" + v)
                 }
             } else if type == "run" {
@@ -112,6 +114,68 @@ enum Model {
     }
 
     static func hold(_ item: JSON) -> Bool { item.string("unit") == "s" }
+
+    // MARK: kg set by set (per[athleteId].kgs = "105;105;94.5", from a copy that scaled what the athlete lifted;
+    // its kg is then the heaviest, which older app versions show for every set)
+
+    static func kgsList(_ o: JSON) -> [String] {
+        let t = o.string("kgs").trimmingCharacters(in: .whitespaces)
+        if t.isEmpty { return [] }
+        return t.components(separatedBy: ";").map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
+    /// The planned kg of set k (0-based) for an item as forAthlete returns it: its own set-by-set kg, else kg.
+    static func kgAt(_ item: JSON, _ k: Int) -> String {
+        let l = kgsList(item)
+        if k >= 0 && k < l.count && Fmt.num(l[k]) > 0 { return l[k] }
+        return item.string("kg")
+    }
+
+    /// "105 / 105 / 94,5"; all equal: "105".
+    static func kgsText(_ o: JSON) -> String {
+        let l = kgsList(o)
+        guard let first = l.first else { return "" }
+        if l.allSatisfy({ Fmt.num($0) == Fmt.num(first) }) { return number(first) }
+        return l.map { number($0) }.joined(separator: " / ")
+    }
+
+    // MARK: training start time (session.time "17:00")
+
+    /// "17:00", or "" without a (readable) time.
+    static func time(_ session: JSON?) -> String {
+        guard let hm = hm(session?.string("time") ?? "") else { return "" }
+        return String(format: "%02d:%02d", hm.0, hm.1)
+    }
+
+    static func hm(_ t: String) -> (Int, Int)? {
+        let p = t.trimmingCharacters(in: .whitespaces).components(separatedBy: ":")
+        guard p.count == 2, let h = Int(p[0].trimmingCharacters(in: .whitespaces)), let m = Int(p[1].trimmingCharacters(in: .whitespaces)),
+              (0...23).contains(h), (0...59).contains(m) else { return nil }
+        return (h, m)
+    }
+
+    /// "Danas" → "Danas  ·  17:00" when the session has a start time.
+    static func withTime(_ day: String, _ session: JSON?) -> String {
+        let t = time(session)
+        return t.isEmpty ? day : day + "  ·  " + t
+    }
+
+    /// "17" + "" → "17:00", "7" + "5" → "07:05"; no or wrong hour → "".
+    static func timeOf(_ hour: String, _ minute: String) -> String {
+        let hs = hour.trimmingCharacters(in: .whitespaces), ms = minute.trimmingCharacters(in: .whitespaces)
+        guard !hs.isEmpty, let h = Int(hs), let m = ms.isEmpty ? 0 : Int(ms), (0...23).contains(h), (0...59).contains(m) else { return "" }
+        return String(format: "%02d:%02d", h, m)
+    }
+
+    /// Sessions with a start time first, earliest first; the rest keep their order.
+    static func sortByTime(_ sessions: [JSON]) -> [JSON] {
+        let indexed = sessions.enumerated().map { ($0.offset, $0.element, time($0.element)) }
+        return indexed.sorted { a, b in
+            if a.2.isEmpty != b.2.isEmpty { return !a.2.isEmpty }
+            if !a.2.isEmpty && a.2 != b.2 { return a.2 < b.2 }
+            return a.0 < b.0
+        }.map { $0.1 }
+    }
 
     /// One logged gym set, reps first: "5 pon.  ·  100 kg  ·  @8", "30 s  ·  40 kg"; the RPE only when asked for.
     static func setText(_ item: JSON, _ e: JSON, rpe: Bool) -> String {
@@ -216,7 +280,8 @@ enum Model {
         case "gym":
             let sets = item.string("sets"), reps = item.string("reps")
             if !sets.isEmpty || !reps.isEmpty { b = (sets.isEmpty ? "?" : sets) + " × " + (reps.isEmpty ? "?" : reps) + (hold(item) ? " s" : "") }
-            if !item.string("kg").isEmpty { b += "  ·  " + item.string("kg") + " kg" }
+            if !kgsList(item).isEmpty { b += "  ·  " + kgsText(item) + " kg" }
+            else if !item.string("kg").isEmpty { b += "  ·  " + item.string("kg") + " kg" }
             if !item.string("rpe").isEmpty { b += "  ·  @" + item.string("rpe") }
         default: break
         }

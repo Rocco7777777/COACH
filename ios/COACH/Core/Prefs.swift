@@ -62,6 +62,24 @@ enum Prefs {
         set { d.set(newValue, forKey: "copyStep") }
     }
 
+    /// "Trening za 2 sata" reminders on this phone (athlete), on by default.
+    static var trainingAlerts: Bool {
+        get { d.object(forKey: "trainingAlerts") == nil ? true : d.bool(forKey: "trainingAlerts") }
+        set { d.set(newValue, forKey: "trainingAlerts") }
+    }
+
+    /// Sessions (id@date T time) already reminded about, newest first.
+    static var trainingAlerted: [String] {
+        get { d.stringArray(forKey: "trainingAlerted") ?? [] }
+        set { d.set(newValue, forKey: "trainingAlerted") }
+    }
+
+    /// Kopiraj trening: scale from what each athlete lifted (true, default) or from the plan.
+    static var copyFromDone: Bool {
+        get { d.object(forKey: "copyFromDone") == nil ? true : d.bool(forKey: "copyFromDone") }
+        set { d.set(newValue, forKey: "copyFromDone") }
+    }
+
     static var reminderHour: Int {
         get { d.object(forKey: "remH") == nil ? 8 : d.integer(forKey: "remH") }
         set { d.set(newValue, forKey: "remH") }

@@ -7,6 +7,7 @@ enum Session {
         Store.shared.wipe()
         Reminders.schedule()
         Reminders.clearDelivered()
+        TrainingAlerts.schedule()
     }
 
     /// Logging out wipes the phone, outbox included: send what's still waiting first.
@@ -27,11 +28,13 @@ struct SettingsView: View {
     @ObservedObject var nav = Nav.shared
     @State private var confirmDelete = false
     @State private var deleting = false
+    @State private var alerts = Prefs.trainingAlerts
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if store.demo { demoCard } else { accountCard }
+                if !Prefs.isCoach { alertsCard }
                 themeCard
                 PrivacyLink().padding(.top, 4)
                 Text(versionText)
@@ -94,6 +97,27 @@ struct SettingsView: View {
                     .frame(maxWidth: .infinity).padding(.top, 12)
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    /// "Trening za 2 sata": a switch like an alarm's.
+    private var alertsCard: some View {
+        let on = Binding<Bool>(get: { alerts }, set: { v in
+            alerts = v
+            Prefs.trainingAlerts = v
+            if v { Reminders.askPermission() }
+            TrainingAlerts.schedule()
+        })
+        return Card {
+            Label12("Obavijesti")
+            Toggle(isOn: on) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Trening za 2 sata").font(C.bold(16)).foregroundColor(C.ink)
+                    Text("Obavijest 2 h prije treninga kad trener upiše sat.").font(C.text(13)).foregroundColor(C.muted)
+                }
+            }
+            .tint(C.green)
+            .padding(.top, 6)
         }
     }
 

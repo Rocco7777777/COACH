@@ -12,6 +12,8 @@ struct SessionEditView: View {
     @State private var askLeave = false
     @State private var pickDate = false
     @State private var perFor: PerPick?
+    @State private var hourText = ""
+    @State private var minuteText = ""
 
     struct PerPick: Identifiable {
         let index: Int
@@ -162,6 +164,56 @@ struct SessionEditView: View {
         }
     }
 
+    /// Početak treninga: hours and minutes in two boxes (no colon on the number pad). Saved as session.time
+    /// "17:00"; athletes' phones remind them 2 h before (TrainingAlerts). Empty hour = no time.
+    private var timeRow: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label12("Početak treninga")
+            HStack(spacing: 6) {
+                TextField("sat", text: Binding(get: { shown.0 }, set: { setTime($0, shown.1) }))
+                    .keyboardType(.numberPad).input(center: true).frame(width: 64)
+                Text(":").font(C.display(18)).foregroundColor(C.ink)
+                TextField("min", text: Binding(get: { shown.1 }, set: { setTime(shown.0, $0) }))
+                    .keyboardType(.numberPad).input(center: true).frame(width: 64)
+                Spacer()
+                Chip(title: "Bez sata", on: false) {
+                    hourText = ""
+                    minuteText = ""
+                    if s.has("time") { s.remove("time"); dirty = true }
+                }
+            }
+            Text(timeHint).font(C.text(12)).foregroundColor(Model.time(s).isEmpty && !hourText.isEmpty ? C.red : Model.time(s).isEmpty ? C.muted : C.blue)
+        }
+    }
+
+    /// What the two boxes show: what's being typed, else the session's time (also after "Kopiraj stari trening").
+    private var shown: (String, String) {
+        if !hourText.isEmpty || !minuteText.isEmpty { return (hourText, minuteText) }
+        guard let hm = Model.hm(s.string("time")) else { return ("", "") }
+        return (String(hm.0), String(format: "%02d", hm.1))
+    }
+
+    private func setTime(_ h: String, _ m: String) {
+        hourText = String(h.filter(\.isNumber).prefix(2))
+        minuteText = String(m.filter(\.isNumber).prefix(2))
+        let t = Model.timeOf(hourText, minuteText)
+        if t != s.string("time") {
+            if t.isEmpty { s.remove("time") } else { s["time"] = .str(t) }
+            dirty = true
+        }
+    }
+
+    private var timeHint: String {
+        guard let hm = Model.hm(s.string("time")) else {
+            return hourText.isEmpty ? "Upiši sat i sportaši dobiju obavijest 2 h prije." : "Sat 0–23, minute 0–59."
+        }
+        var at = hm.0 * 60 + hm.1 - TrainingAlerts.beforeMin
+        let prev = at < 0
+        if prev { at += 1440 }
+        let t = String(format: "%02d:%02d", at / 60, at % 60)
+        return "🔔 Sportaši dobiju obavijest " + (prev ? "dan prije u " : "u ") + t + " (2 h prije). Tko je ugasio obavijesti u postavkama, ne dobije."
+    }
+
     private func toggleGroup(_ gid: String, _ ticked: Bool, _ on: [String], _ gs: [JSON]) {
         if ticked && on.count == 1 {
             Toast.shared.show("Trening mora biti barem za jednu grupu")
@@ -186,6 +238,7 @@ struct SessionEditView: View {
                 .buttonStyle(.plain)
                 TextField("Naziv, npr. Dionice", text: text("title")).input()
             }
+            timeRow.padding(.top, 8)
             FlowLayout(spacing: 6) {
                 ForEach(["Dionice", "Teretana", "Sprint", "Tempo", "Lagano trčanje"], id: \.self) { q in
                     Chip(title: q, on: s.string("title") == q) {
@@ -434,6 +487,8 @@ struct PerSection: View {
     private func own(_ id: String, _ key: String) -> Binding<String> {
         Binding(get: { s["items"][index]["per"][id].string(key) }, set: { v in
             let t = v.trimmingCharacters(in: .whitespaces)
+            // the coach typed a kg himself: it is for every set again
+            if key == "kg" && t != s["items"][index]["per"][id].string("kg") { s["items"][index]["per"][id].remove("kgs") }
             if t.isEmpty { s["items"][index]["per"][id].remove(key) } else { s["items"][index]["per"][id][key] = .str(t) }
             dirty = true
         })
@@ -468,13 +523,20 @@ struct PerSection: View {
         let name = Text(Fmt.shortName(at.string("name"))).font(C.bold(14)).foregroundColor(C.ink).lineLimit(1)
         switch it.string("type") {
         case "gym":
-            HStack(spacing: 4) {
-                name.frame(width: 64, alignment: .leading)
-                box(id, "sets", .numberPad)
-                box(id, "reps", .numbersAndPunctuation)
-                box(id, "kg", .decimalPad)
-                box(id, "rpe", .decimalPad)
-                remove(id)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    name.frame(width: 64, alignment: .leading)
+                    box(id, "sets", .numberPad)
+                    box(id, "reps", .numbersAndPunctuation)
+                    box(id, "kg", .decimalPad)
+                    box(id, "rpe", .decimalPad)
+                    remove(id)
+                }
+                if !Model.kgsList(o).isEmpty {
+                    // a copy from what they lifted: kg set by set; typing a kg above makes every set the same again
+                    Text("Po serijama: " + Model.kgsText(o) + " kg. Upiši kg gore = iste u svim serijama.")
+                        .font(C.text(12)).foregroundColor(C.own).padding(.leading, 68)
+                }
             }
         case "run":
             VStack(alignment: .leading, spacing: 4) {

@@ -13,13 +13,25 @@ struct CopySessionForm: View {
     @State private var ticked: Set<String>
     @State private var needPercent = false
     @State private var sent = false
+    @State private var fromDone: Bool
+    /// "Jeste li sigurni?": one per athlete and exercise whose last @ was 9 or 10; NE = they keep what they lifted.
+    @State private var asks: [Ask] = []
+    @State private var askAt: Int?
+    @State private var keep: Set<String> = []
+
+    struct Ask {
+        let key: String, name: String, exercise: String, rpe: Double, from: String, to: String
+    }
 
     init(source: JSON, date: Date, done: @escaping (JSON) -> Void) {
         self.source = source
         self.done = done
-        var on = SessionCopy.preticked(source)
+        let fd = Prefs.copyFromDone
+        let items = SessionCopy.scalable(Store.shared, source, fromDone: fd)
+        var on = SessionCopy.preticked(source, items)
         // the build machine's screenshot shows the feature in use
-        if Shot.name == "c-copy" { on = Set(SessionCopy.scalable(source).prefix(2).map { $0.string("id") }) }
+        if Shot.name == "c-copy" { on = Set(items.prefix(2).map { $0.string("id") }) }
+        _fromDone = State(initialValue: fd)
         _date = State(initialValue: date)
         _percent = State(initialValue: SessionCopy.defaultPercent)
         _step = State(initialValue: SessionCopy.step)
@@ -27,7 +39,7 @@ struct CopySessionForm: View {
     }
 
     var body: some View {
-        let items = SessionCopy.scalable(source)
+        let items = SessionCopy.scalable(store, source, fromDone: fromDone)
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 sourceCard
@@ -49,6 +61,12 @@ struct CopySessionForm: View {
         .background(C.chalk)
         .keyboardDone()
         .onChange(of: percent) { _ in needPercent = false }
+        .alert("Jeste li sigurni?", isPresented: Binding(get: { askAt != nil }, set: { _ in })) {
+            Button("NE", role: .cancel) { answer(false) }
+            Button("DA") { answer(true) }
+        } message: {
+            Text(askText)
+        }
         .onChange(of: date) { _ in calendar = false } // a day was picked: the calendar folds away
     }
 
@@ -110,11 +128,24 @@ struct CopySessionForm: View {
                 }
             }
             .padding(.top, 6)
+            // Računaj od: what each athlete lifted last time (set by set) or the plan
+            HStack(spacing: 6) {
+                Text("Računaj od").font(C.text(13)).foregroundColor(C.muted)
+                Chip(title: "Odrađenog", on: fromDone) { setFromDone(true) }
+                Chip(title: "Plana", on: !fromDone) { setFromDone(false) }
+            }
+            .padding(.top, 12)
+            if fromDone {
+                Text("Svaka serija od onoga što je sportaš digao prošli put. Tko nije ništa upisao, ide od plana.")
+                    .font(C.text(12)).foregroundColor(C.muted).padding(.top, 6)
+            }
             Text("Označi vježbe kojima se mijenja kilaža. Ponavljanja i RPE ostaju isti.")
-                .font(C.text(12)).foregroundColor(C.muted).padding(.top, 12)
+                .font(C.text(12)).foregroundColor(C.muted).padding(.top, 8)
             ForEach(items, id: \.idKey) { it in
                 Rectangle().fill(C.stone).frame(height: 1).padding(.top, 10)
-                CopyTickRow(item: it, on: ticked.contains(it.string("id")), percent: p, step: step, names: names) {
+                CopyTickRow(item: it, on: ticked.contains(it.string("id")), percent: p, step: step, names: names,
+                            athletes: fromDone ? SessionCopy.athletes(store, source, it, percent: SessionCopy.percent(percent), step: step)
+                                .filter { $0.fromDone || $0.own } : nil) {
                     toggle(it.string("id"))
                 }
             }
@@ -127,6 +158,36 @@ struct CopySessionForm: View {
         var m: [String: String] = [:]
         for at in store.all(Store.athletes) { m[at.string("id")] = Fmt.shortName(at.string("name")) }
         return m
+    }
+
+    private func setFromDone(_ v: Bool) {
+        fromDone = v
+        Prefs.copyFromDone = v
+        needPercent = false
+    }
+
+    private var askText: String {
+        guard let i = askAt, i < asks.count else { return "" }
+        let q = asks[i]
+        var t = q.name + " je prošli trening na vježbi " + q.exercise + " imao/la RPE @" + Fmt.n(q.rpe)
+            + (q.rpe >= 10 ? " (na otkazu)." : " (pri otkazu).")
+        t += "\n\nJeste li sigurni da biste povećali kilažu?\n" + q.from + " → " + q.to + " kg"
+        t += "\n\nNE = ostaje " + q.from + " kg (koliko je digao/la)."
+        if asks.count > 1 { t += "\n\n\(i + 1) od \(asks.count)" }
+        return t
+    }
+
+    private func answer(_ yes: Bool) {
+        guard let i = askAt, i < asks.count else { askAt = nil; return }
+        if !yes { keep.insert(asks[i].key) }
+        if i + 1 < asks.count {
+            // the next one after this alert has gone
+            askAt = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { askAt = i + 1 }
+        } else {
+            askAt = nil
+            finish()
+        }
     }
 
     private func toggle(_ id: String) {
@@ -143,10 +204,33 @@ struct CopySessionForm: View {
         }
         // a quick second tap must not make a second copy
         if sent { return }
+        // last time at @9/@10 and the kg goes up: the coach says DA or NE for each athlete, one by one
+        var list: [Ask] = []
+        if fromDone, let pc = p, pc > 0 {
+            for it in SessionCopy.scalable(store, source, fromDone: true) where ticked.contains(it.string("id")) {
+                for at in SessionCopy.athletes(store, source, it, percent: pc, step: step) where at.warn {
+                    list.append(Ask(key: it.string("id") + "|" + at.id, name: Fmt.shortName(at.name), exercise: it.string("name"),
+                                    rpe: at.rpe, from: SessionCopy.setsText(at.base), to: SessionCopy.setsText(at.scaled)))
+                }
+            }
+        }
+        keep = []
+        if list.isEmpty {
+            finish()
+        } else {
+            asks = list
+            askAt = 0
+        }
+    }
+
+    private func finish() {
+        if sent { return }
         sent = true
-        let n = SessionCopy.make(store, source, date: Fmt.iso(date), ticked: ticked, percent: p ?? 0, step: step)
+        let p = SessionCopy.percent(percent)
+        let n = SessionCopy.make(store, source, date: Fmt.iso(date), ticked: ticked, percent: p ?? 0, step: step,
+                                 fromDone: fromDone, keep: keep)
         store.put(Store.sessions, n)
-        SessionCopy.remember(source, ticked, step)
+        SessionCopy.remember(SessionCopy.scalable(store, source, fromDone: fromDone), ticked, step)
         done(store.doc(Store.sessions, n.string("id")) ?? n)
     }
 }
@@ -159,6 +243,8 @@ struct CopyTickRow: View {
     let percent: Double
     let step: Double
     let names: [String: String]
+    /// "Računaj od odrađenog": every athlete with what they lifted; nil = the plan's own-kg lines.
+    var athletes: [SessionCopy.Athlete]? = nil
     let tap: () -> Void
 
     struct Own: Identifiable {
@@ -175,7 +261,11 @@ struct CopyTickRow: View {
                     Text(item.string("name").uppercased()).font(C.display(14)).foregroundColor(C.ink)
                         .multilineTextAlignment(.leading)
                     line(planHead, item.string("kg"), own: false)
-                    ForEach(owns) { o in line(o.name, o.kg, own: true) }
+                    if let ats = athletes {
+                        ForEach(ats) { a in athleteLine(a) }
+                    } else {
+                        ForEach(owns) { o in line(o.name, o.kg, own: true) }
+                    }
                 }
                 Spacer(minLength: 0)
             }
@@ -210,6 +300,23 @@ struct CopyTickRow: View {
             if let name = names[id], Fmt.num(kg) > 0 { out.append(Own(id: id, name: name, kg: kg)) }
         }
         return out.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
+    }
+
+    /// "Ivan K.  ·  digao 100 / 100 / 90 → 105 / 105 / 94,5 kg"; a red "⚠ @10 prošli put" when the coach will be asked.
+    @ViewBuilder private func athleteLine(_ a: SessionCopy.Athlete) -> some View {
+        let up = on && percent != 0
+        let from = SessionCopy.setsText(a.base), to = SessionCopy.setsText(a.scaled)
+        let kg = up && from != to ? from + " → " + to + " kg" : from + " kg"
+        let who = Fmt.shortName(a.name)
+        if !a.fromDone {
+            Text(who + "  ·  ništa upisano, plan  ·  " + kg).font(C.text(13)).foregroundColor(on ? C.own : C.muted)
+        } else if up && a.warn {
+            Text("⚠ " + who + "  ·  @" + Fmt.n(a.rpe) + " prošli put  ·  " + kg).font(C.bold(13)).foregroundColor(C.red)
+                .padding(.horizontal, 4).padding(.vertical, 1)
+                .background(RoundedRectangle(cornerRadius: 6).fill(C.redSoft))
+        } else {
+            Text(who + "  ·  digao " + kg).font(C.text(13)).foregroundColor(on ? C.own : C.muted)
+        }
     }
 
     /// "4 × 5  ·  100 kg  ·  @8"; ticked: "4 × 5  ·  100 → 105 kg  ·  @8" with the new weight in bold.

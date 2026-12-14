@@ -65,7 +65,7 @@ struct SessionDoView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(Fmt.niceRelative(s.string("date")) + (s.string("notes").isEmpty ? "" : "  ·  " + s.string("notes")))
+                    Text(Model.withTime(Fmt.niceRelative(s.string("date")), s) + (s.string("notes").isEmpty ? "" : "  ·  " + s.string("notes")))
                         .font(C.text(13)).foregroundColor(C.muted)
                     if hasGym {
                         Text(hasRpe ? "✓ = serija odrađena. Druga kilaža? Prepravi broj. Teže ili lakše? Dodirni @." : "✓ = serija odrađena. Druga kilaža? Prepravi broj.")
@@ -135,7 +135,7 @@ struct SessionDoView: View {
                     var e = en[i].isObject ? en[i] : JSON.object()
                     // a set nobody has typed in or ticked yet shows the plan as it is now
                     let untouched = !e.bool("done") && !Results.edited(r, Results.cell(id, i))
-                    if untouched || !e.has("kg") { e["kg"] = .str(it.string("kg")) }
+                    if untouched || !e.has("kg") { e["kg"] = .str(Model.kgAt(it, i)) } // set by set when the coach's copy set it so
                     if untouched || !e.has("reps") { e["reps"] = .str(it.string("reps")) }
                     if askRpe && (untouched || !e.has("rpe")) { e["rpe"] = .str(planned) } else if !askRpe && untouched { e.remove("rpe") }
                     en[i] = e

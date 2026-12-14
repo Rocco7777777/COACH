@@ -115,7 +115,8 @@ enum Demo {
         s60["start"] = "blok"
         var s150 = run("r2", 150, 3, "18.5", "5:00", "Leteći start")
         s150["start"] = "let"
-        return [
+        // start times: athletes get "Trening za 2 sata" (TrainingAlerts)
+        var out = [
             session(mon, "Dionice", "Zagrijavanje 15 min + ABC, 4 ubrzanja", [note("n", "Zagrijavanje", "15 min lagano, ABC vježbe, 4 × 80m ubrzanja"), r]),
             session(Fmt.addDays(mon, 1), "Teretana", "Snaga donji dio", [
                 squat, gym("g2", "Rumunjsko mrtvo dizanje", 3, "8", 80 + k, "7", ""),
@@ -136,6 +137,10 @@ enum Demo {
             ]),
             session(Fmt.addDays(mon, 6), "Regeneracija", "Odmor od trčanja", [note("n", "Aktivni odmor", "20 min bicikl lagano + 20 min istezanje / valjak")]),
         ]
+        out[0]["time"] = "16:30"
+        out[1]["time"] = "17:00"
+        out[4]["time"] = "17:00"
+        return out
     }
 
     private static func seed(_ s: Store) {
@@ -367,10 +372,14 @@ enum Demo {
                 let mine = kg <= 0 ? 0 : (kg / skill / 2.5).rounded() * 2.5
                 let rpe = it.string("rpe")
                 for r in 0..<max(0, sets) {
-                    var e: JSON = ["kg": .str(mine > 0 ? Fmt.n(mine) : "0"), "reps": .str(it.string("reps")), "done": true]
+                    var kgSet = mine
+                    // Ivan dropped 10 kg on his last squat sets, Marko went to failure (@10): the copy screen shows both
+                    if it.string("id") == "g1" && athlete.0 == "demo_ivan" && r >= sets - 2 && mine > 10 { kgSet = mine - 10 }
+                    var e: JSON = ["kg": .str(kgSet > 0 ? kgText(kgSet) : "0"), "reps": .str(it.string("reps")), "done": true]
                     if !rpe.isEmpty {
                         e["rpe"] = .str(r == sets - 1 && ai % 2 == 0 ? kgText(min(10, Fmt.num(rpe) + 0.5)) : rpe)
                     }
+                    if it.string("id") == "g1" && athlete.0 == "demo_marko" && r == sets - 1 { e["rpe"] = "10" }
                     en.append(e)
                 }
             default: continue

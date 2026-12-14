@@ -204,7 +204,7 @@ struct TrainingTab: View {
 
     var body: some View {
         let sessions = Groups.visible(store, me, store.all(Store.sessions))
-        let today = sessions.filter { $0.string("date") == day }.sorted { $0.string("title") < $1.string("title") }
+        let today = Model.sortByTime(sessions.filter { $0.string("date") == day }.sorted { $0.string("title") < $1.string("title") })
         VStack(spacing: 0) {
             DateStrip(day: $day, from: -14, count: 35, marked: Set(sessions.map { $0.string("date") }))
             ScrollView {
@@ -326,6 +326,7 @@ struct SessionCard: View {
             HStack {
                 Text(session.string("title", "Trening").uppercased()).font(C.display(17)).foregroundColor(C.ink)
                 Spacer()
+                if !Model.time(session).isEmpty { Tag(text: "🕔 " + Model.time(session), fg: C.blue, bg: C.blueSoft) }
                 if t.done > 0 { Tag(text: "Upisano ✓", fg: .white, bg: C.green) } else { Tag(text: "Za upisati", fg: C.ink, bg: C.coralSoft) }
             }
             ForEach(Array(session["items"].list.enumerated()), id: \.offset) { i, raw in

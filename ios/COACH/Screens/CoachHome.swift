@@ -71,7 +71,7 @@ struct CoachHome: View {
             // the last gym session where athletes have their own kg, so the form shows both kinds of rows
             let past = store.all(Store.sessions).filter { $0.string("date") < Fmt.today() }.sorted { $0.string("date") > $1.string("date") }
             let own = past.first { $0["items"].list.contains { $0["per"].isObject && SessionCopy.hasKg($0) } }
-            if let g = own ?? past.first(where: { !SessionCopy.scalable($0).isEmpty }) { path.append(CoachRoute.session(g.string("id"))) }
+            if let g = own ?? past.first(where: { !SessionCopy.scalable(store, $0, fromDone: false).isEmpty }) { path.append(CoachRoute.session(g.string("id"))) }
         case "c-pick", "c-new": path.append(CoachRoute.newSession(Fmt.iso(Fmt.addDays(Date(), 1))))
         case "c-athlete":
             if let a = Groups.byName(store.all(Store.athletes)).first { tab = 1; path.append(CoachRoute.athlete(a.string("id"))) }
@@ -175,7 +175,7 @@ struct CoachPlanTab: View {
 
     var body: some View {
         let gid = Groups.selected(store)
-        let sessions = store.all(Store.sessions).filter { Groups.forGroup(store, $0, gid) }.sorted { $0.string("title") < $1.string("title") }
+        let sessions = Model.sortByTime(store.all(Store.sessions).filter { Groups.forGroup(store, $0, gid) }.sorted { $0.string("title") < $1.string("title") })
         VStack(spacing: 0) {
             weekNav
             ScrollView {
@@ -253,6 +253,7 @@ struct CoachSessionCard: View {
             HStack(alignment: .top) {
                 Text(session.string("title", "Trening").uppercased()).font(C.display(15)).foregroundColor(C.ink)
                 Spacer()
+                if !Model.time(session).isEmpty { Tag(text: "🕔 " + Model.time(session), fg: C.blue, bg: C.blueSoft) }
                 Tag(text: "\(done)/\(team.count) upisalo", fg: done > 0 ? .white : C.ink, bg: done > 0 ? C.green : C.chalk)
             }
             if !items.isEmpty { Text(items).font(C.text(13)).foregroundColor(C.muted).padding(.top, 4) }

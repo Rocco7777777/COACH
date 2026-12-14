@@ -65,7 +65,7 @@ struct SessionCoachView: View {
         let team = Groups.audience(store, s)
         return ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text(Fmt.niceRelative(s.string("date"))).font(C.text(13)).foregroundColor(C.muted)
+                Text(Model.withTime(Fmt.niceRelative(s.string("date")), s)).font(C.text(13)).foregroundColor(C.muted)
                 PlanCard(session: s, team: team)
                 PillButton(title: "✎  Zapisnik") { path.append(CoachRoute.logbook(sessionId)) }.padding(.top, 4)
                 HStack(spacing: 8) {

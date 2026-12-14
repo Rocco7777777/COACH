@@ -294,8 +294,11 @@ struct LogbookView: View {
         var before: JSON? = k > 0 && k - 1 < en.count ? en[k - 1] : nil
         if let b = before, !b.bool("done") && !Results.edited(d, Results.cell(itemId, k - 1)) { before = nil }
         let untouched = !e.bool("done") && !Results.edited(d, Results.cell(itemId, k))
+        // kg planned set by set (a copy from what they lifted) wins over the set before
+        let bySet = !Model.kgsList(mine).isEmpty
         func shown(_ key: String) -> String {
             if untouched || !e.has(key) {
+                if key == "kg" && bySet { return Model.kgAt(mine, k) }
                 let b = before?.string(key) ?? ""
                 return b.isEmpty ? mine.string(key) : b
             }

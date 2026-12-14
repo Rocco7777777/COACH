@@ -71,6 +71,10 @@ struct COACHApp: App {
         WindowGroup {
             RootView()
         }
+        // now and then iOS lets the app sync in the background: a start time the coach set since the app was opened
+        .backgroundTask(.appRefresh(TrainingAlerts.refreshId)) {
+            await TrainingAlerts.backgroundRefresh()
+        }
     }
 }
 
@@ -90,14 +94,31 @@ struct RootView: View {
         .preferredColorScheme(nav.dark ? .dark : .light)
         .onChange(of: phase) { p in
             if p == .active { refresh() }
+            if p == .background { TrainingAlerts.bookRefresh() }
         }
         .onReceive(timer) { _ in
-            if phase == .active { Task { await store.sync() } }
+            if phase == .active {
+                Task {
+                    if await store.sync() { TrainingAlerts.schedule() }
+                }
+            }
         }
         .onAppear { refresh() }
     }
 
     @ViewBuilder private var content: some View {
+        #if DEBUG
+        if Shot.name == "selftest" {
+            SelfTestView()
+        } else {
+            mainContent
+        }
+        #else
+        mainContent
+        #endif
+    }
+
+    @ViewBuilder private var mainContent: some View {
         if !store.loggedIn {
             LoginView()
         } else if !store.demo && Prefs.teamId.isEmpty {
@@ -112,9 +133,11 @@ struct RootView: View {
     private func refresh() {
         guard store.loggedIn else { return }
         Reminders.schedule()
+        TrainingAlerts.schedule()
         Task {
             await store.sync()
             Reminders.schedule()
+            TrainingAlerts.schedule() // a start time the coach set: remind 2 h before
         }
     }
 }
