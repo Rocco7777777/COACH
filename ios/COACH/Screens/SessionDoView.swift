@@ -172,6 +172,12 @@ struct SessionDoView: View {
         })
     }
 
+    /// Kilograms with a comma, however they were saved.
+    private func comma(_ itemId: String, _ i: Int, _ key: String) -> Binding<String> {
+        let b = field(itemId, i, key)
+        return Binding(get: { Fmt.comma(b.wrappedValue) }, set: { b.wrappedValue = $0 })
+    }
+
     // MARK: cards
 
     @ViewBuilder private func header(_ it: JSON, accent: Color) -> some View {
@@ -181,24 +187,27 @@ struct SessionDoView: View {
     @ViewBuilder private func headerContent(_ it: JSON, accent: Color) -> some View {
         HStack(spacing: 8) {
             RoundedRectangle(cornerRadius: 2).fill(accent).frame(width: 4, height: 18)
-            Text(Model.title(it).uppercased()).font(C.display(17)).foregroundColor(C.ink)
-            Spacer()
+            Text(Fmt.glue(Model.title(it).uppercased())).font(C.display(17)).foregroundColor(C.ink)
+            Spacer(minLength: 0)
             if let key = Progress.keyFor(it) {
                 NavigationLink(value: Route.series(key)) {
-                    Text("Graf ›").font(C.bold(13)).foregroundColor(C.blue)
+                    Text("Graf ›").font(C.bold(13)).foregroundColor(C.blue).fixedSize()
+                        .padding(.vertical, 10).padding(.leading, 12)
+                        .contentShape(Rectangle())
                 }
+                .padding(.vertical, -10) // a bigger place to tap, the card as tight as before
                 .simultaneousGesture(TapGesture().onEnded { if dirty { save() } })
             }
         }
         let plan = Model.plan(it) + (it.string("type") == "gym" && !it.string("rpe").isEmpty ? " (" + Model.rir(it.string("rpe")) + ")" : "")
-        if !plan.isEmpty { Text(plan).font(C.bold(13)).foregroundColor(C.muted).padding(.top, 3) }
+        if !plan.isEmpty { Text(Fmt.glue(plan)).font(C.bold(13)).foregroundColor(C.muted).padding(.top, 3) }
         let own = Model.ownText(it, me)
-        if !own.isEmpty { Text("Za tebe:  " + own).font(C.bold(13)).foregroundColor(C.own).padding(.top, 3) }
+        if !own.isEmpty { Text("Za tebe:  " + Fmt.glue(own)).font(C.bold(13)).foregroundColor(C.own).padding(.top, 3) }
         if !it.string("note").isEmpty { Text(it.string("note")).font(C.text(13)).foregroundColor(C.ink).padding(.top, 2) }
     }
 
     private func repNum(_ i: Int) -> some View {
-        Text("\(i + 1)").font(C.display(14)).foregroundColor(C.ink)
+        Text("\(i + 1)").font(C.display(14)).foregroundColor(C.ink).lineLimit(1).minimumScaleFactor(0.6)
             .frame(width: 28, height: 28)
             .background(Circle().fill(C.chalk))
             .overlay(Circle().stroke(C.stone, lineWidth: 1))
@@ -219,8 +228,9 @@ struct SessionDoView: View {
                         Results.touch(&result, Results.cell(id, i))
                         dirty = true
                     }
+                    .layoutPriority(1)
                     Spacer(minLength: 4)
-                    diffText(Fmt.parseTime(t), target)
+                    diffText(Fmt.parseTime(t), target).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .padding(.top, i == 0 ? 14 : 8)
             }
@@ -233,7 +243,7 @@ struct SessionDoView: View {
             if abs(d) < 0.005 {
                 Text("točno").font(C.bold(14)).foregroundColor(C.green)
             } else {
-                Text((d > 0 ? "+" : "−") + Fmt.secs(abs(d), pad: false) + " s").font(C.bold(14)).foregroundColor(d > 0 ? C.red : C.green)
+                Text((d > 0 ? "+" : "−") + Fmt.comma(Fmt.secs(abs(d), pad: false)) + " s").font(C.bold(14)).foregroundColor(d > 0 ? C.red : C.green)
             }
         }
     }
@@ -244,30 +254,33 @@ struct SessionDoView: View {
         let hold = Model.hold(it)
         let planned = it.string("rpe")
         let askRpe = Fmt.num(planned) > 0
+        // small phone or large letters: the kg and reps boxes need the room more
+        let gap: CGFloat = C.narrow ? 5 : 8, rpeW: CGFloat = C.narrow ? 48 : 54, tick: CGFloat = C.narrow ? 40 : 44
         Card {
             headerContent(it, accent: C.blue)
             // order on screen: set, kg, reps, RPE, done
-            HStack(spacing: 8) {
+            HStack(spacing: gap) {
                 Label12("#").frame(width: 28, alignment: .leading)
                 Label12("kg").frame(maxWidth: .infinity)
-                Label12(hold ? "Sek." : "Ponav.").frame(maxWidth: .infinity)
-                if askRpe { Label12("RPE").frame(width: 54) }
-                Label12("✓").frame(width: 44)
+                Label12(hold ? "Sek." : "Ponav.").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+                if askRpe { Label12("RPE").lineLimit(1).minimumScaleFactor(0.7).frame(width: rpeW) }
+                Label12("✓").frame(width: tick)
             }
             .padding(.top, 12)
             ForEach(0..<sets, id: \.self) { i in
                 let e = result["entries"][id][i]
                 let done = e.bool("done")
-                HStack(spacing: 8) {
+                HStack(spacing: gap) {
                     repNum(i).frame(width: 28, alignment: .leading)
-                    TextField("kg", text: field(id, i, "kg")).keyboardType(.decimalPad).input(center: true)
+                    TextField("kg", text: comma(id, i, "kg")).keyboardType(.decimalPad).input(center: true)
                     TextField(hold ? "sek" : "pon", text: field(id, i, "reps")).keyboardType(.numberPad).input(center: true)
                     if askRpe {
                         let v = e.string("rpe")
                         let off = !v.isEmpty && Fmt.num(v) != Fmt.num(planned)
                         Button { rpePick = RpePick(itemId: id, index: i, planned: planned) } label: {
                             Text(SessionDoView.rpeLabel(v)).font(C.bold(15)).foregroundColor(off ? .white : C.ink)
-                                .frame(width: 54, height: 44)
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                                .frame(width: rpeW, height: 44)
                                 .background(RoundedRectangle(cornerRadius: 12).fill(off ? C.blueFill : C.chalk))
                                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(off ? C.blueFill : C.stone, lineWidth: 1))
                         }
@@ -281,7 +294,7 @@ struct SessionDoView: View {
                     } label: {
                         Image(systemName: "checkmark").font(.system(size: 17, weight: .heavy))
                             .foregroundColor(done ? .white : C.faint)
-                            .frame(width: 44, height: 44)
+                            .frame(width: tick, height: 44)
                             .background(Circle().fill(done ? C.green : C.chalk))
                             .scaleEffect(done ? 1.0 : 0.94)
                             .animation(.spring(response: 0.25, dampingFraction: 0.5), value: done)
@@ -346,13 +359,14 @@ struct TypedRun: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                TextField("km", text: $km).keyboardType(.decimalPad).input(center: true).frame(width: 80)
+                TextField("km", text: $km).keyboardType(.decimalPad).input(center: true).frame(minWidth: 50, maxWidth: 80)
                     .onChange(of: km) { _ in changed(Fmt.num(km), seconds) }
-                Text("km").font(C.bold(14)).foregroundColor(C.muted).padding(.trailing, 8)
+                Text("km").font(C.bold(14)).foregroundColor(C.muted).fixedSize().padding(.trailing, C.narrow ? 0 : 8)
                 TimeFieldView(value: seconds > 0 ? Fmt.time(seconds) : "", hint: "", secondsOnly: false) { v in
                     seconds = Fmt.parseTime(v)
                     changed(Fmt.num(km), seconds)
                 }
+                .layoutPriority(1)
                 Spacer(minLength: 0)
             }
             if let p = pace {
@@ -370,14 +384,17 @@ struct TimeFieldView: View {
     let changed: (String) -> Void
     /// Only minutes typed over the grey hint: the hint's seconds count, as shown ("5" over 4:30 = 5:30).
     var keepHintSeconds = false
+    /// Blue for a coach's own number for one athlete.
+    var color = C.ink
     @State private var min: String
     @State private var sec: String
     @State private var autoMin = false
 
-    init(value: String, hint: String, secondsOnly: Bool, keepHintSeconds: Bool = false, changed: @escaping (String) -> Void) {
+    init(value: String, hint: String, secondsOnly: Bool, keepHintSeconds: Bool = false, color: Color = C.ink, changed: @escaping (String) -> Void) {
         self.hint = hint
         self.secondsOnlyWanted = secondsOnly
         self.keepHintSeconds = keepHintSeconds
+        self.color = color
         self.changed = changed
         let v = Fmt.parseTime(value)
         if v < 0 {
@@ -387,7 +404,7 @@ struct TimeFieldView: View {
             let r = (v * 100).rounded() / 100
             let m = Int(r / 60)
             _min = State(initialValue: m > 0 ? "\(m)" : "")
-            _sec = State(initialValue: Fmt.secs(r - Double(m * 60), pad: m > 0))
+            _sec = State(initialValue: Fmt.comma(Fmt.secs(r - Double(m * 60), pad: m > 0)))
         }
     }
 
@@ -401,17 +418,18 @@ struct TimeFieldView: View {
     var body: some View {
         HStack(spacing: 4) {
             if !secondsOnly {
-                TextField(hintMin > 0 ? "\(hintMin)" : "min", text: $min)
-                    .keyboardType(.numberPad).input(center: true).frame(width: 56)
+                // both boxes get narrower where two times stand side by side on a small phone
+                TextField(text: $min, prompt: hintText(hintMin > 0 ? "\(hintMin)" : "min")) { Text("min") }
+                    .keyboardType(.numberPad).input(center: true, color: color).frame(minWidth: 36, idealWidth: 56, maxWidth: 56)
                     .onChange(of: min) { m in
                         // the minute we filled in ourselves stays "auto" until someone types in the box
                         if !(autoMin && m == "\(hintMin)") { autoMin = false }
                         emit()
                     }
-                Text(":").font(C.display(20)).foregroundColor(C.ink)
+                Text(":").font(C.display(20)).foregroundColor(C.ink).fixedSize()
             }
-            TextField(hintTotal > 0 ? Fmt.secs(hintTotal - Double(hintMin * 60), pad: hintMin > 0) : "sek", text: $sec)
-                .keyboardType(.decimalPad).input(center: true).frame(width: 80)
+            TextField(text: $sec, prompt: hintText(hintTotal > 0 ? Fmt.secs(hintTotal - Double(hintMin * 60), pad: hintMin > 0) : "sek")) { Text("sek") }
+                .keyboardType(.decimalPad).input(center: true, color: color).frame(minWidth: 48, idealWidth: 80, maxWidth: 80)
                 .onChange(of: sec) { s in
                     fillMinute(s)
                     emit()
@@ -423,10 +441,17 @@ struct TimeFieldView: View {
     private func fillMinute(_ text: String) {
         if hintMin <= 0 || secondsOnly { return }
         if !min.isEmpty && !autoMin { return }
-        let s = Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")) ?? -1
-        let fill = s >= 0 && abs(Double(hintMin * 60) + s - hintTotal) < abs(s - hintTotal)
+        let fill = TimeFieldView.takesMinute(text, hintTotal)
         autoMin = fill
         min = fill ? "\(hintMin)" : ""
+    }
+
+    /// Do these typed seconds belong under the target's minute? "28" under 1:30 is 1:28; 60 or more is the whole
+    /// time in seconds ("90" under 4:00 is 1:30, not 5:30).
+    static func takesMinute(_ text: String, _ target: Double) -> Bool {
+        let s = Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")) ?? -1
+        let minute = (target / 60).rounded(.down) * 60
+        return s >= 0 && s < 60 && abs(minute + s - target) < abs(s - target)
     }
 
     private func emit() {

@@ -119,6 +119,24 @@ enum Fmt {
         return Double(t) ?? -1
     }
 
+    /// "1:02.45" → "1:02,45", "137.5" → "137,5": numbers on the screen the Croatian way.
+    static func comma(_ s: String) -> String {
+        s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ".", with: ",")
+    }
+
+    /// "4 × 5  ·  100 kg  ·  pauza 3:00": a line may break after the dot, never before it or inside one part.
+    /// Only for showing (UI.glue on Android).
+    static func glue(_ raw: String) -> String {
+        let nb = "\u{00A0}"
+        var s = raw
+        for (a, b) in [("  ·  ", nb + nb + "·  "), (" · ", nb + "· "), (" × ", nb + "×" + nb), (" kg", nb + "kg"), (" pon.", nb + "pon."),
+                       (" serij", nb + "serij"), ("→ ", "→" + nb), ("prolaz ", "prolaz" + nb), ("pauza ", "pauza" + nb), ("tempo ", "tempo" + nb)] {
+            s = s.replacingOccurrences(of: a, with: b)
+        }
+        // "Petra N." stays together
+        return s.replacingOccurrences(of: " (\\p{Lu}\\.)", with: nb + "$1", options: .regularExpression)
+    }
+
     static func num(_ raw: String?) -> Double {
         guard var s = raw else { return 0 }
         s = s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")

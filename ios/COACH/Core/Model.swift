@@ -45,7 +45,7 @@ enum Model {
     static func perFields(_ type: String) -> [String] {
         switch type {
         case "gym": return ["sets", "reps", "kg", "rpe"]
-        case "run": return ["distance", "reps", "target"]
+        case "run": return ["distance", "reps", "target", "rest"]
         case "gps": return ["km", "pace"]
         default: return []
         }
@@ -85,32 +85,37 @@ enum Model {
         return !d.isEmpty && Fmt.num(d) != Fmt.num(item.string("distance"))
     }
 
-    /// Only what differs for this athlete: "110 kg  ·  6 pon.  ·  @8,5".
+    /// Only what differs for this athlete: "110 kg  ·  6 pon.  ·  @8,5", "300m  ·  4×  ·  prolaz 1:38  ·  pauza 5:00".
     static func ownText(_ item: JSON, _ athleteId: String) -> String {
         guard let o = own(item, athleteId) else { return "" }
         let type = item.string("type")
         var parts: [String] = []
         for k in perFields(type) {
             let v = o.string(k).trimmingCharacters(in: .whitespaces)
-            if v.isEmpty { continue }
+            if v.isEmpty {
+                // another distance without its own split: the team's split isn't for them
+                if k == "target" && otherDistance(item, o) && !item.string("target").trimmingCharacters(in: .whitespaces).isEmpty { parts.append("bez prolaza") }
+                continue
+            }
             if type == "gym" {
                 switch k {
                 case "sets": parts.append(v + (few(Int(Fmt.num(v))) ? " serije" : " serija"))
                 case "reps": parts.append(v + (hold(item) ? " s" : " pon."))
-                case "kg": parts.append((kgsList(o).isEmpty ? v : kgsText(o)) + " kg")
-                default: parts.append("@" + v)
+                case "kg": parts.append((kgsList(o).isEmpty ? number(v) : kgsText(o)) + " kg")
+                default: parts.append("@" + number(v))
                 }
             } else if type == "run" {
-                parts.append(k == "distance" ? distance(v) : k == "reps" ? v + "×" : "prolaz " + v)
+                switch k {
+                case "distance": parts.append(distance(v))
+                case "reps": parts.append(v + "×")
+                case "target": parts.append("prolaz " + Fmt.comma(v))
+                default: parts.append("pauza " + Fmt.comma(v))
+                }
             } else {
                 parts.append(k == "km" ? Fmt.n(Fmt.num(v)) + " km" : "tempo " + v + "/km")
             }
         }
-        var s = parts.joined(separator: "  ·  ")
-        if otherDistance(item, o) && o.string("target").trimmingCharacters(in: .whitespaces).isEmpty && !item.string("target").trimmingCharacters(in: .whitespaces).isEmpty {
-            s += "  ·  bez prolaza"
-        }
-        return s
+        return parts.joined(separator: "  ·  ")
     }
 
     static func hold(_ item: JSON) -> Bool { item.string("unit") == "s" }
@@ -273,16 +278,16 @@ enum Model {
         case "run":
             let start = Progress.startName(item.string("start"))
             if !start.isEmpty { add(start) }
-            if !item.string("target").isEmpty { add("prolaz " + item.string("target")) }
-            if !item.string("rest").isEmpty { add("pauza " + item.string("rest")) }
+            if !item.string("target").isEmpty { add("prolaz " + Fmt.comma(item.string("target"))) }
+            if !item.string("rest").isEmpty { add("pauza " + Fmt.comma(item.string("rest"))) }
         case "gps":
             if !item.string("pace").isEmpty { add("tempo " + item.string("pace") + "/km") }
         case "gym":
             let sets = item.string("sets"), reps = item.string("reps")
             if !sets.isEmpty || !reps.isEmpty { b = (sets.isEmpty ? "?" : sets) + " × " + (reps.isEmpty ? "?" : reps) + (hold(item) ? " s" : "") }
             if !kgsList(item).isEmpty { b += "  ·  " + kgsText(item) + " kg" }
-            else if !item.string("kg").isEmpty { b += "  ·  " + item.string("kg") + " kg" }
-            if !item.string("rpe").isEmpty { b += "  ·  @" + item.string("rpe") }
+            else if !item.string("kg").isEmpty { b += "  ·  " + number(item.string("kg")) + " kg" }
+            if !item.string("rpe").isEmpty { b += "  ·  @" + number(item.string("rpe")) }
         default: break
         }
         return b

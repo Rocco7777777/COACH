@@ -54,9 +54,29 @@ enum C {
     /// Dark coral: readable on white, says "set for you".
     static let own = dyn(0xB8392F, 0xFF8A80)
 
-    static func display(_ size: CGFloat) -> Font { .custom("ArchivoBlack-Regular", size: size) }
-    static func bold(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold) }
-    static func text(_ size: CGFloat) -> Font { .system(size: size) }
+    /// Grey text in an empty box. In "Drugačije za" and next to a rep it is the plan, so it has to be readable.
+    static let hint = dyn(0x84898E, 0x7F868D)
+
+    static func display(_ size: CGFloat) -> Font { .custom("ArchivoBlack-Regular", fixedSize: grow(size)) }
+    static func heavy(_ size: CGFloat) -> Font { .system(size: grow(size), weight: .bold) }
+    static func bold(_ size: CGFloat) -> Font { .system(size: grow(size), weight: .semibold) }
+    static func text(_ size: CGFloat) -> Font { .system(size: grow(size)) }
+
+    // MARK: letters and width of this phone
+
+    /// The phone's text size (Settings, Display) as a factor, 1 to 1,3: over that the rows of boxes have no room.
+    /// Measured again when the person changes it (RootView).
+    static var zoom: CGFloat = measured()
+    static func measured() -> CGFloat {
+        Swift.min(1.3, Swift.max(1, UIFont.preferredFont(forTextStyle: .body).pointSize / 17))
+    }
+    /// Points across; the app is portrait only. 320 on a small phone with Display Zoom, 440 on a Pro Max.
+    @MainActor static var width: CGFloat = UIScreen.main.bounds.width
+    /// Little room for one line: a small phone or large letters. Names then go above their boxes (UI.narrow on Android).
+    @MainActor static var narrow: Bool { width / zoom < 340 }
+
+    /// Everything grows with the phone's letters, the big numbers half as much.
+    private static func grow(_ size: CGFloat) -> CGFloat { size * (size < 24 ? zoom : 1 + (zoom - 1) / 2) }
 
     /// Wellness answers 1 to 5, as surfaces under white text.
     static func scale(_ v: Int) -> Color {
@@ -113,7 +133,7 @@ struct Label12: View {
     var color: Color = C.muted
     init(_ t: String, color: Color = C.muted) { text = t; self.color = color }
     var body: some View {
-        Text(text.uppercased()).font(.system(size: 11, weight: .bold)).tracking(1.2).foregroundColor(color)
+        Text(text.uppercased()).font(C.heavy(11)).tracking(1.2).foregroundColor(color)
     }
 }
 
@@ -122,9 +142,30 @@ struct Tag: View {
     var fg: Color
     var bg: Color
     var body: some View {
-        Text(text).font(.system(size: 12, weight: .bold)).foregroundColor(fg)
+        Text(text).font(C.heavy(12)).foregroundColor(fg)
+            .lineLimit(1).fixedSize()
             .padding(.horizontal, 10).padding(.vertical, 4)
             .background(Capsule().fill(bg))
+    }
+}
+
+/// A title with its tags on the right; the tags go under it when one line is too short for both.
+struct HeadRow<Title: View, Tags: View>: View {
+    @ViewBuilder let title: Title
+    @ViewBuilder let tags: Tags
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                title
+                Spacer(minLength: 4)
+                tags
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                title.fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 6) { tags }
+            }
+        }
     }
 }
 
@@ -138,8 +179,9 @@ struct PillButton: View {
         Button(action: action) {
             HStack {
                 if busy { ProgressView().tint(fg) }
-                Text(title.uppercased()).font(C.display(16)).foregroundColor(fg)
+                Text(title.uppercased()).font(C.display(16)).foregroundColor(fg).multilineTextAlignment(.center)
             }
+            .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(Capsule().fill(color))
         }
@@ -153,7 +195,8 @@ struct GhostButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).font(C.bold(15)).foregroundColor(color)
+            Text(title).font(C.bold(15)).foregroundColor(color).multilineTextAlignment(.center)
+                .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 46)
                 .background(Capsule().stroke(C.stone, lineWidth: 1.2))
                 .contentShape(Capsule())
@@ -172,8 +215,8 @@ struct Chip: View {
         let fill: Color = onColor ?? C.sel
         let text: Color = onColor == nil ? C.onSel : .white
         Button(action: action) {
-            Text(title).font(C.bold(14)).foregroundColor(on ? text : C.ink)
-                .padding(.horizontal, 14).frame(minHeight: 38)
+            Text(title).font(C.bold(14)).foregroundColor(on ? text : C.ink).multilineTextAlignment(.leading)
+                .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 38)
                 .background(Capsule().fill(on ? fill : C.card))
                 .overlay(Capsule().stroke(on ? fill : C.stone, lineWidth: 1.2))
         }
@@ -194,19 +237,22 @@ struct Field<Content: View>: View {
 
 struct InputStyle: ViewModifier {
     var center = false
+    var color = C.ink
     func body(content: Content) -> some View {
         content
             .font(C.bold(16))
-            .foregroundColor(C.ink)
+            .foregroundColor(color)
             .multilineTextAlignment(center ? .center : .leading)
-            .padding(.horizontal, 12).frame(minHeight: 46)
+            // a number too long for its box gets smaller, never cut
+            .minimumScaleFactor(center ? 0.6 : 1)
+            .padding(.horizontal, center ? 4 : 12).frame(minHeight: 46)
             .background(RoundedRectangle(cornerRadius: 10).fill(C.field))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(C.stone, lineWidth: 1))
     }
 }
 
 extension View {
-    func input(center: Bool = false) -> some View { modifier(InputStyle(center: center)) }
+    func input(center: Bool = false, color: Color = C.ink) -> some View { modifier(InputStyle(center: center, color: color)) }
 
     func hideKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -224,12 +270,30 @@ extension View {
     }
 }
 
+/// Grey text of an empty number box.
+func hintText(_ s: String) -> Text { Text(Fmt.comma(s)).foregroundColor(C.hint) }
+
+/// "Preimenuj", "Obriši" in the corner of a card: small words, a finger-sized place to tap.
+struct TextButton: View {
+    let title: String
+    let color: Color
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(C.bold(13)).foregroundColor(color).lineLimit(1).fixedSize()
+                .padding(.horizontal, 8).frame(minHeight: 40)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 struct EmptyCard: View {
     let title: String
     let text: String
     var body: some View {
         VStack(spacing: 6) {
-            Text(title.uppercased()).font(C.display(17)).foregroundColor(C.ink)
+            Text(title.uppercased()).font(C.display(17)).foregroundColor(C.ink).multilineTextAlignment(.center)
             Text(text).font(C.text(14)).foregroundColor(C.muted).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -277,9 +341,10 @@ struct ToastOverlay: View {
         VStack {
             Spacer()
             if let t = toast.text {
-                Text(t).font(C.bold(14)).foregroundColor(.white)
+                Text(t).font(C.bold(14)).foregroundColor(.white).multilineTextAlignment(.center)
                     .padding(.horizontal, 18).padding(.vertical, 12)
-                    .background(Capsule().fill(C.carbon))
+                    .background(RoundedRectangle(cornerRadius: 22).fill(C.carbon))
+                    .padding(.horizontal, 16)
                     .padding(.bottom, 90)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }

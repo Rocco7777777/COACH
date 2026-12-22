@@ -53,6 +53,8 @@ enum Sheets {
         w.frame = CGRect(x: 0, y: 0, width: look.width, height: ["c-athlete", "c-copy", "c-loggym", "c-comps"].contains(name) ? 3400 : 2200)
         w.windowLevel = .normal + 1
         if #available(iOS 17.0, *) { w.traitOverrides.preferredContentSizeCategory = look.big ? .extraExtraExtraLarge : .large }
+        C.width = look.width
+        C.zoom = look.big ? 1.3 : 1
         let root: AnyView
         switch name {
         case "login": root = AnyView(LoginView().preferredColorScheme(look.dark ? .dark : .light))

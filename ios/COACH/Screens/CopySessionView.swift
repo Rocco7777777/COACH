@@ -78,7 +78,7 @@ struct CopySessionForm: View {
             Label12("Kopiraš")
             Text(source.string("title", "Trening").uppercased()).font(C.display(16)).foregroundColor(C.ink).padding(.top, 4)
             Text(Fmt.nice(source.string("date"))).font(C.text(13)).foregroundColor(C.muted).padding(.top, 2)
-            if !items.isEmpty { Text(items).font(C.text(13)).foregroundColor(C.muted).padding(.top, 4) }
+            if !items.isEmpty { Text(Fmt.glue(items)).font(C.text(13)).foregroundColor(C.muted).padding(.top, 4) }
         }
     }
 
@@ -88,8 +88,8 @@ struct CopySessionForm: View {
                 Text("Na dan").font(C.bold(15)).foregroundColor(C.ink)
                 Spacer(minLength: 8)
                 Button { calendar.toggle() } label: {
-                    Text("📅  " + Fmt.nice(Fmt.iso(date))).font(C.bold(14)).foregroundColor(C.ink)
-                        .padding(.horizontal, 12).frame(height: 46)
+                    Text("📅  " + Fmt.nice(Fmt.iso(date))).font(C.bold(14)).foregroundColor(C.ink).lineLimit(1).fixedSize()
+                        .padding(.horizontal, 12).frame(minHeight: 46)
                         .background(Capsule().stroke(C.stone, lineWidth: 1.2))
                         .contentShape(Capsule())
                 }
@@ -110,31 +110,34 @@ struct CopySessionForm: View {
         let names = athleteNames
         return Card {
             Text("Povećaj kilažu").font(C.bold(15)).foregroundColor(C.ink)
-            HStack(spacing: 6) {
-                ForEach(SessionCopy.quick, id: \.self) { q in
-                    Chip(title: "+" + Fmt.n(q), on: p == q) { percent = Fmt.n(q) }
+            Group {
+                if C.narrow {
+                    HStack(spacing: 6) { quick(p) }
+                    HStack(spacing: 6) { percentBox }
+                } else {
+                    HStack(spacing: 6) {
+                        quick(p)
+                        Spacer(minLength: 6)
+                        percentBox
+                    }
                 }
-                Spacer(minLength: 6)
-                TextField("0", text: $percent)
-                    .keyboardType(.numbersAndPunctuation).submitLabel(.done).autocorrectionDisabled()
-                    .input(center: true).frame(width: 76)
-                Text("%").font(C.bold(16)).foregroundColor(C.ink)
             }
             .padding(.top, 8)
             Label12("Zaokruži na").padding(.top, 12)
-            HStack(spacing: 6) {
+            FlowLayout(spacing: 6) {
                 ForEach(SessionCopy.steps, id: \.self) { st in
                     Chip(title: Fmt.n(st) + " kg", on: step == st) { step = st }
                 }
             }
             .padding(.top, 6)
             // Računaj od: what each athlete lifted last time (set by set) or the plan
+            if C.narrow { Label12("Računaj od").padding(.top, 12) }
             HStack(spacing: 6) {
-                Text("Računaj od").font(C.text(13)).foregroundColor(C.muted)
+                if !C.narrow { Text("Računaj od").font(C.text(13)).foregroundColor(C.muted).fixedSize() }
                 Chip(title: "Odrađenog", on: fromDone) { setFromDone(true) }
                 Chip(title: "Plana", on: !fromDone) { setFromDone(false) }
             }
-            .padding(.top, 12)
+            .padding(.top, C.narrow ? 6 : 12)
             if fromDone {
                 Text("Svaka serija od onoga što je sportaš digao prošli put. Tko nije ništa upisao, ide od plana.")
                     .font(C.text(12)).foregroundColor(C.muted).padding(.top, 6)
@@ -150,6 +153,19 @@ struct CopySessionForm: View {
                 }
             }
         }
+    }
+
+    private func quick(_ p: Double) -> some View {
+        ForEach(SessionCopy.quick, id: \.self) { q in
+            Chip(title: "+" + Fmt.n(q), on: p == q) { percent = Fmt.n(q) }
+        }
+    }
+
+    @ViewBuilder private var percentBox: some View {
+        TextField("0", text: $percent)
+            .keyboardType(.numbersAndPunctuation).submitLabel(.done).autocorrectionDisabled()
+            .input(center: true).frame(width: 76)
+        Text("%").font(C.bold(16)).foregroundColor(C.ink)
     }
 
     // MARK: data
@@ -309,13 +325,13 @@ struct CopyTickRow: View {
         let kg = up && from != to ? from + " → " + to + " kg" : from + " kg"
         let who = Fmt.shortName(a.name)
         if !a.fromDone {
-            Text(who + "  ·  ništa upisano, plan  ·  " + kg).font(C.text(13)).foregroundColor(on ? C.own : C.muted)
+            Text(who + "  ·  ništa upisano, plan  ·  " + Fmt.glue(kg)).font(C.text(13)).foregroundColor(on ? C.own : C.muted)
         } else if up && a.warn {
-            Text("⚠ " + who + "  ·  @" + Fmt.n(a.rpe) + " prošli put  ·  " + kg).font(C.bold(13)).foregroundColor(C.red)
+            Text("⚠ " + who + "  ·  @" + Fmt.n(a.rpe) + " prošli put  ·  " + Fmt.glue(kg)).font(C.bold(13)).foregroundColor(C.red)
                 .padding(.horizontal, 4).padding(.vertical, 1)
                 .background(RoundedRectangle(cornerRadius: 6).fill(C.redSoft))
         } else {
-            Text(who + "  ·  digao " + kg).font(C.text(13)).foregroundColor(on ? C.own : C.muted)
+            Text(who + "  ·  digao " + Fmt.glue(kg)).font(C.text(13)).foregroundColor(on ? C.own : C.muted)
         }
     }
 
@@ -330,11 +346,10 @@ struct CopyTickRow: View {
         let color: Color = own ? C.own : C.muted
         let font: Font = own ? C.bold(13) : C.text(13)
         if !before.isEmpty || !after.isEmpty {
-            HStack(spacing: 0) {
-                Text(before).font(font).foregroundColor(color)
-                if let n = new { Text(Model.number(n) + " kg").font(C.bold(13)).foregroundColor(C.ink) }
-                Text(after).font(font).foregroundColor(color)
-            }
+            // one text, so a long line wraps as a sentence
+            Text(Fmt.glue(before)).font(font).foregroundColor(color)
+                + Text(new.map { Fmt.glue(Model.number($0) + " kg") } ?? "").font(C.bold(13)).foregroundColor(C.ink)
+                + Text(Fmt.glue(after)).font(font).foregroundColor(color)
         }
     }
 }
@@ -445,10 +460,10 @@ struct PickRow: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(session.string("title", "Trening").uppercased()).font(C.display(15)).foregroundColor(C.ink)
                 Spacer(minLength: 8)
-                Text(Fmt.niceRelative(session.string("date"))).font(C.bold(12)).foregroundColor(C.muted)
+                Text(Fmt.niceRelative(session.string("date"))).font(C.bold(12)).foregroundColor(C.muted).lineLimit(1).fixedSize()
             }
             if !items.isEmpty {
-                Text(items).font(C.text(13)).foregroundColor(C.muted).multilineTextAlignment(.leading).padding(.top, 4)
+                Text(Fmt.glue(items)).font(C.text(13)).foregroundColor(C.muted).multilineTextAlignment(.leading).padding(.top, 4)
             }
             if !groups.isEmpty { Tag(text: groups, fg: C.blue, bg: C.blueSoft).padding(.top, 6) }
         }

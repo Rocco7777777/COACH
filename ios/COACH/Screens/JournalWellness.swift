@@ -42,7 +42,7 @@ struct JournalTab: View {
                         let done = d.bool("wellnessDone")
                         HStack {
                             Label12("Jutarnji upitnik")
-                            Spacer()
+                            Spacer(minLength: 6)
                             Tag(text: done ? "Ispunjeno" : "Nije ispunjeno", fg: done ? .white : C.ink, bg: done ? C.green : C.coralSoft)
                         }
                         if done {
@@ -102,7 +102,7 @@ struct StepRow: View {
             Spacer()
             HStack(spacing: 0) {
                 stepButton("−") { set(max(lo, value - step)) }
-                Text(Fmt.n(value) + suffix).font(C.display(18)).foregroundColor(C.ink).frame(minWidth: 70)
+                Text(Fmt.n(value) + suffix).font(C.display(18)).foregroundColor(C.ink).lineLimit(1).fixedSize().frame(minWidth: 70)
                 stepButton("+") { set(min(hi, value + step)) }
             }
         }
@@ -123,11 +123,17 @@ struct StepRow: View {
 struct FlowLayout: Layout {
     var spacing: CGFloat = 6
 
+    /// As wide as it likes, but never wider than the row: a long chip wraps its own text.
+    private func size(_ v: LayoutSubview, _ width: CGFloat) -> CGSize {
+        let s = v.sizeThatFits(.unspecified)
+        return s.width > width ? v.sizeThatFits(ProposedViewSize(width: width, height: nil)) : s
+    }
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 320
         var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0
         for v in subviews {
-            let s = v.sizeThatFits(.unspecified)
+            let s = size(v, width)
             if x > 0 && x + s.width > width { x = 0; y += line + spacing; line = 0 }
             x += s.width + spacing
             line = max(line, s.height)
@@ -138,7 +144,7 @@ struct FlowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var x = bounds.minX, y = bounds.minY, line: CGFloat = 0
         for v in subviews {
-            let s = v.sizeThatFits(.unspecified)
+            let s = size(v, bounds.width)
             if x > bounds.minX && x + s.width > bounds.maxX { x = bounds.minX; y += line + spacing; line = 0 }
             v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
             x += s.width + spacing

@@ -163,8 +163,10 @@ struct AttendanceDots: View {
                 Circle()
                     .fill(st == Attendance.yes ? C.green : C.card)
                     .overlay(Circle().stroke(st == Attendance.yes ? C.green : C.red, lineWidth: 1.5))
-                    .frame(width: 10, height: 10)
+                    .aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: 10) // 20 of them get smaller on a small phone, always one line
             }
         }
+        .frame(maxHeight: 10)
     }
 }

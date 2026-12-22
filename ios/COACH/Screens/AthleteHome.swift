@@ -36,7 +36,7 @@ struct AthleteHome: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     NavigationLink(value: Route.settings) {
-                        Image(systemName: "gearshape.fill").foregroundColor(.white)
+                        Image(systemName: "gearshape.fill").foregroundColor(.white).accessibilityLabel("Postavke")
                     }
                 }
             }
@@ -172,11 +172,11 @@ struct DateStrip: View {
                         let isToday = iso == Fmt.today()
                         Button { day = iso } label: {
                             VStack(spacing: 3) {
-                                Text(Fmt.dayShort(d).uppercased()).font(.system(size: 10, weight: .bold)).foregroundColor(on ? C.onSelDim : C.muted)
+                                Text(Fmt.dayShort(d).uppercased()).font(C.heavy(10)).foregroundColor(on ? C.onSelDim : C.muted)
                                 Text("\(Fmt.cal.component(.day, from: d))").font(C.display(18)).foregroundColor(on ? C.onSel : C.ink)
                                 Circle().fill(marked.contains(iso) ? (on ? C.coral : C.coral) : .clear).frame(width: 5, height: 5)
                             }
-                            .frame(width: 44, height: 62)
+                            .frame(width: 44, height: 62 * max(1, C.zoom * 0.95))
                             .background(RoundedRectangle(cornerRadius: 12).fill(on ? C.sel : C.card))
                             .overlay(RoundedRectangle(cornerRadius: 12).stroke(isToday && !on ? C.coral : (on ? C.sel : C.stone), lineWidth: isToday && !on ? 2 : 1))
                         }
@@ -323,19 +323,24 @@ struct SessionCard: View {
         let me = Prefs.athleteId
         let t = Model.totals(session, store.doc(Store.results, Model.resultId(session.string("id"), me)))
         Card {
-            HStack {
+            HeadRow {
                 Text(session.string("title", "Trening").uppercased()).font(C.display(17)).foregroundColor(C.ink)
-                Spacer()
+            } tags: {
                 if !Model.time(session).isEmpty { Tag(text: "🕔 " + Model.time(session), fg: C.blue, bg: C.blueSoft) }
                 if t.done > 0 { Tag(text: "Upisano ✓", fg: .white, bg: C.green) } else { Tag(text: "Za upisati", fg: C.ink, bg: C.coralSoft) }
             }
             ForEach(Array(session["items"].list.enumerated()), id: \.offset) { i, raw in
                 let it = Model.forAthlete(raw, me)
                 let mine = Model.own(it, me) != nil
-                HStack(spacing: 10) {
+                let name = Text(Fmt.glue(Model.title(it))).font(C.bold(14)).foregroundColor(mine ? C.own : C.ink)
+                let plan = Text(Fmt.glue(Model.plan(it))).font(C.text(12)).foregroundColor(mine ? C.own : C.muted)
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Circle().fill(dotColor(it.string("type"))).frame(width: 8, height: 8)
-                    Text(Model.title(it)).font(C.bold(14)).foregroundColor(mine ? C.own : C.ink)
-                    Text(Model.plan(it)).font(C.text(12)).foregroundColor(mine ? C.own : C.muted).lineLimit(1)
+                    // the plan next to the name, or under it when the line is too short; never cut
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: 10) { name; plan }
+                        VStack(alignment: .leading, spacing: 1) { name; if !Model.plan(it).isEmpty { plan } }
+                    }
                     Spacer(minLength: 0)
                 }
                 .padding(.top, i == 0 ? 10 : 6)

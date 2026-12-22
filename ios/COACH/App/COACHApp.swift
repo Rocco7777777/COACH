@@ -111,6 +111,11 @@ struct RootView: View {
             }
         }
         .onAppear { refresh() }
+        // Settings, Text Size: every font is ours, so it is measured again and the screens are drawn anew
+        .onReceive(NotificationCenter.default.publisher(for: UIContentSizeCategory.didChangeNotification)) { _ in
+            C.zoom = C.measured()
+            store.changed()
+        }
     }
 
     @ViewBuilder private var content: some View {

@@ -59,6 +59,7 @@ struct AthleteDetailView: View {
             StatTile(value: Fmt.n2((season.kg / 10).rounded() / 100), label: "tona", bg: C.coral, fg: C.night)
             StatTile(value: "\(Int(season.n))", label: "treninga", bg: C.card, fg: C.ink)
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var attendance: some View {
@@ -80,7 +81,7 @@ struct AthleteDetailView: View {
                             .font(C.text(13)).foregroundColor(C.muted)
                     }
                     Spacer()
-                    if m.pct >= 0 { Text("\(m.pct) %").font(C.display(22)).foregroundColor(Attendance.color(m.pct)) }
+                    if m.pct >= 0 { Text("\(m.pct) %").font(C.display(22)).foregroundColor(Attendance.color(m.pct)).fixedSize() }
                 }
                 if all.total > 0 { AttendanceDots(tally: all).padding(.top, 8) }
             }
@@ -101,7 +102,7 @@ struct AthleteDetailView: View {
                     if i > 0 { Rectangle().fill(C.stone).frame(height: 1).padding(.vertical, 6) }
                     VStack(alignment: .leading, spacing: 2) {
                         Label12(Fmt.dayShort(d) + " " + Fmt.dm(d) + "  ·  cilj " + Model.title(it) + (it.string("pace").isEmpty ? "" : " @ " + it.string("pace")))
-                        Text(Model.runLine(run)).font(C.bold(14)).foregroundColor(C.pace(Model.paceLevel(pace, Fmt.parseTime(it.string("pace")))))
+                        Text(Fmt.glue(Model.runLine(run))).font(C.bold(14)).foregroundColor(C.pace(Model.paceLevel(pace, Fmt.parseTime(it.string("pace")))))
                     }
                 }
             }
@@ -193,7 +194,7 @@ struct RedStrip: View {
     private func square(_ s: Int?) -> some View {
         let bg: Color = s == nil ? C.chip : s! < RedFlag.below ? C.alarm : C.green
         return Text(s.map { String($0) } ?? " ")
-            .font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+            .font(C.heavy(12)).foregroundColor(.white)
             .lineLimit(1).minimumScaleFactor(0.6)
             .frame(maxWidth: .infinity, minHeight: 28)
             .background(RoundedRectangle(cornerRadius: 6).fill(bg))
@@ -221,15 +222,15 @@ struct DayCard: View {
                 }
             }
             if let d = d {
-                Text(line(d)).font(C.text(13)).foregroundColor(C.muted)
-                if red { Text(RedFlag.line(d)).font(C.bold(13)).foregroundColor(C.red).padding(.top, 2) }
+                Text(Fmt.glue(line(d))).font(C.text(13)).foregroundColor(C.muted)
+                if red { Text(Fmt.glue(RedFlag.line(d))).font(C.bold(13)).foregroundColor(C.red).padding(.top, 2) }
                 if w {
                     let f = CoachText.flags(d, skip: red ? RedFlag.ids : [])
                     if !f.isEmpty { Text(f).font(C.bold(13)).foregroundColor(C.red).padding(.top, 2) }
                     Text(JournalTab.summary(d)).font(C.text(13)).foregroundColor(C.ink).padding(.top, 2)
                 }
             } else {
-                Text("Ništa upisano").font(C.text(13)).foregroundColor(Color(hex: 0x9CA1A5))
+                Text("Ništa upisano").font(C.text(13)).foregroundColor(C.muted)
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
@@ -272,7 +273,8 @@ struct TeamView: View {
                             Text(all[i].string("name")).font(C.bold(15)).foregroundColor(C.ink)
                             Spacer()
                             Button { if store.demo { Toast.shared.show("U demo verziji nitko ne izlazi iz tima.") } else { removing = all[i] } } label: {
-                                Text("Makni").font(C.text(13)).foregroundColor(C.muted).padding(.vertical, 8).padding(.leading, 10)
+                                Text("Makni").font(C.text(13)).foregroundColor(C.muted).fixedSize()
+                                    .padding(.vertical, 10).padding(.leading, 16).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                         }
@@ -511,8 +513,8 @@ struct GroupsView: View {
     private func heading(_ left: String, _ right: String) -> some View {
         HStack(alignment: .lastTextBaseline) {
             Text(left.uppercased()).font(C.display(15)).foregroundColor(C.ink)
-            Spacer()
-            Text(right).font(C.bold(13)).foregroundColor(C.muted)
+            Spacer(minLength: 8)
+            Text(right).font(C.bold(13)).foregroundColor(C.muted).fixedSize()
         }
     }
 
@@ -539,16 +541,15 @@ struct GroupsView: View {
                     }
                     Text("Dodirni sportaša da ga prebaciš u drugu grupu.").font(C.text(12)).foregroundColor(C.muted).padding(.top, 8)
                 }
-                HStack(spacing: 16) {
-                    Spacer()
-                    Button("Preimenuj") {
+                HStack(spacing: 4) {
+                    Spacer(minLength: 0)
+                    TextButton(title: "Preimenuj", color: C.blue) {
                         newName = g.string("name")
                         renaming = g
                     }
-                    .font(C.bold(13)).foregroundColor(C.blue)
-                    Button("Obriši") { deleting = g }.font(C.bold(13)).foregroundColor(C.red)
+                    TextButton(title: "Obriši", color: C.red) { deleting = g }
                 }
-                .padding(.top, 8)
+                .padding(.top, 2).padding(.bottom, -8).padding(.trailing, -8)
             }
         }
     }
@@ -619,8 +620,8 @@ struct AttendanceView: View {
                     Text(at.string("name")).font(C.bold(15)).foregroundColor(C.ink)
                     Spacer()
                     if t.pct >= 0 {
-                        Text("\(t.yes) / \(t.total)   ").font(C.text(13)).foregroundColor(C.muted)
-                        Text("\(t.pct) %").font(C.display(18)).foregroundColor(Attendance.color(t.pct))
+                        Text("\(t.yes) / \(t.total)   ").font(C.text(13)).foregroundColor(C.muted).fixedSize()
+                        Text("\(t.pct) %").font(C.display(18)).foregroundColor(Attendance.color(t.pct)).fixedSize()
                     } else {
                         Text("još ništa").font(C.text(13)).foregroundColor(C.muted)
                     }
@@ -799,6 +800,14 @@ struct QuestionnaireEditView: View {
         q["questions"] = .arr(list)
     }
 
+    private func cardTitle(_ i: Int) -> some View {
+        Text("PITANJE \(i + 1)").font(C.display(15)).foregroundColor(C.ink).lineLimit(1)
+    }
+
+    private func redTag(_ qid: String) -> some View {
+        Tag(text: "CRVENO · " + RedFlag.name(qid).uppercased(), fg: .white, bg: C.alarm)
+    }
+
     private func card(_ qs: [JSON], _ i: Int) -> some View {
         let item = qs[i]
         let qid = item.string("id")
@@ -808,8 +817,11 @@ struct QuestionnaireEditView: View {
         let placeholder: String = red ? (RedFlag.standard(qid)?.string("text") ?? "") : "npr. Jesi li upaljen?"
         return Card {
             HStack(spacing: 6) {
-                Text("PITANJE \(i + 1)").font(C.display(15)).foregroundColor(C.ink)
-                if red { Tag(text: "CRVENO · " + RedFlag.name(qid).uppercased(), fg: .white, bg: C.alarm) }
+                // the red tag next to the title, or under it on a small phone
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) { cardTitle(i); if red { redTag(qid) } }
+                    VStack(alignment: .leading, spacing: 5) { cardTitle(i); if red { redTag(qid) } }
+                }
                 Spacer(minLength: 4)
                 roundButton("arrow.up", bg: C.chalk, size: 36) { move(i, -1) }
                 roundButton("arrow.down", bg: C.chalk, size: 36) { move(i, 1) }

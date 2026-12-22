@@ -106,7 +106,7 @@ enum Demo {
     private static func week(_ mon: Date, _ w: Int) -> [JSON] {
         let k = -2.5 * Double(w)
         var r = run("r", 400, 5, w == 0 ? "1:30" : "1:3\(w)", "1:30", "Ravnomjerno, zadnja može brže")
-        r["per"] = [me: ["target": .str(w == 0 ? "1:27" : "1:2\(min(9, 7 + w))")], "demo_petra": ["reps": "4", "target": "1:38"]]
+        r["per"] = [me: ["target": .str(w == 0 ? "1:27" : "1:2\(min(9, 7 + w))"), "rest": "2:00"], "demo_petra": ["reps": "4", "target": "1:38", "rest": "2:30"]]
         var squat = gym("g1", "Čučanj", 4, "5", 100 + k, "8", "Duboko, kontrolirano spuštanje")
         squat["per"] = [me: ["kg": .str(kgText(110 + k))], "demo_petra": ["kg": .str(kgText(60 + k)), "reps": "6", "rpe": "7"]]
         var hold = gym("g4", "Polučučanj uza zid", 3, "45", 0, "", "Izometrija, koljena 90°")

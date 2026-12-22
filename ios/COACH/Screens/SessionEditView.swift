@@ -171,11 +171,11 @@ struct SessionEditView: View {
             Label12("Početak treninga")
             HStack(spacing: 6) {
                 TextField("sat", text: Binding(get: { shown.0 }, set: { setTime($0, shown.1) }))
-                    .keyboardType(.numberPad).input(center: true).frame(width: 64)
+                    .keyboardType(.numberPad).input(center: true).frame(minWidth: 40, maxWidth: 64)
                 Text(":").font(C.display(18)).foregroundColor(C.ink)
                 TextField("min", text: Binding(get: { shown.1 }, set: { setTime(shown.0, $0) }))
-                    .keyboardType(.numberPad).input(center: true).frame(width: 64)
-                Spacer()
+                    .keyboardType(.numberPad).input(center: true).frame(minWidth: 40, maxWidth: 64)
+                Spacer(minLength: 0)
                 Chip(title: "Bez sata", on: false) {
                     hourText = ""
                     minuteText = ""
@@ -227,16 +227,27 @@ struct SessionEditView: View {
         dirty = true
     }
 
+    private var dateButton: some View {
+        Button { pickDate = true } label: {
+            Text("📅  " + Fmt.nice(s.string("date"))).font(C.bold(14)).foregroundColor(C.ink).lineLimit(1).fixedSize()
+                .padding(.horizontal, 12).frame(minHeight: 46)
+                .background(Capsule().stroke(C.stone, lineWidth: 1.2))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
     private var basics: some View {
         Card {
-            HStack(spacing: 8) {
-                Button { pickDate = true } label: {
-                    Text("📅  " + Fmt.nice(s.string("date"))).font(C.bold(14)).foregroundColor(C.ink)
-                        .padding(.horizontal, 12).frame(height: 46)
-                        .background(Capsule().stroke(C.stone, lineWidth: 1.2))
+            // side by side only where the name still has room
+            if C.width / C.zoom < 380 {
+                dateButton
+                TextField("Naziv, npr. Dionice", text: text("title")).input().padding(.top, 8)
+            } else {
+                HStack(spacing: 8) {
+                    dateButton
+                    TextField("Naziv, npr. Dionice", text: text("title")).input()
                 }
-                .buttonStyle(.plain)
-                TextField("Naziv, npr. Dionice", text: text("title")).input()
             }
             timeRow.padding(.top, 8)
             FlowLayout(spacing: 6) {
@@ -285,6 +296,7 @@ struct SessionEditView: View {
             dirty = true
         } label: {
             Text("+ " + label.uppercased()).font(C.display(13)).foregroundColor(fg)
+                .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(RoundedRectangle(cornerRadius: 16).fill(bg))
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(bg == C.card ? C.stone : bg, lineWidth: 1))
@@ -308,6 +320,12 @@ struct ItemEditCard: View {
 
     private func f(_ key: String) -> Binding<String> {
         Binding(get: { s["items"][index].string(key) }, set: { s["items"][index][key] = .str($0); dirty = true })
+    }
+
+    /// A number with decimals: shown with a comma, however it was saved.
+    private func comma(_ key: String) -> Binding<String> {
+        let b = f(key)
+        return Binding(get: { Fmt.comma(b.wrappedValue) }, set: { b.wrappedValue = $0 })
     }
 
     private func set(_ key: String, _ v: String) {
@@ -340,7 +358,7 @@ struct ItemEditCard: View {
         if type != "run" && type != "gps" && !nm.isEmpty { head = nm }
         return HStack(spacing: 6) {
             RoundedRectangle(cornerRadius: 3).fill(accent).frame(width: 4, height: 18)
-            Text(head.uppercased()).font(C.display(16)).foregroundColor(C.ink).lineLimit(1)
+            Text(head.uppercased()).font(C.display(16)).foregroundColor(C.ink).lineLimit(2).minimumScaleFactor(0.8)
             Spacer(minLength: 4)
             roundButton("arrow.up", bg: C.chalk, size: 38) { move(-1) }
             roundButton("arrow.down", bg: C.chalk, size: 38) { move(1) }
@@ -390,16 +408,18 @@ struct ItemEditCard: View {
             Field(label: "Prolaz (cilj)") {
                 TimeFieldView(value: it.string("target"), hint: "", secondsOnly: false) { set("target", $0) }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             Field(label: "Pauza") {
                 TimeFieldView(value: it.string("rest"), hint: "", secondsOnly: false) { set("rest", $0) }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.top, 10)
     }
 
     @ViewBuilder private var gpsFields: some View {
         HStack(alignment: .top, spacing: 12) {
-            Field(label: "Kilometri") { TextField("8", text: f("km")).keyboardType(.decimalPad).input().frame(width: 90) }
+            Field(label: "Kilometri") { TextField("8", text: comma("km")).keyboardType(.decimalPad).input().frame(width: 90) }
             Field(label: "Tempo po km") {
                 TimeFieldView(value: it.string("pace"), hint: "", secondsOnly: false) { set("pace", $0) }
             }
@@ -439,15 +459,15 @@ struct ItemEditCard: View {
         HStack(spacing: 6) {
             Field(label: "Serije") { TextField("3", text: f("sets")).keyboardType(.numberPad).input(center: true) }
             Field(label: hold ? "Sek." : "Ponav.") { TextField(hold ? "30" : "8", text: f("reps")).keyboardType(.numbersAndPunctuation).input(center: true) }
-            Field(label: "Kg") { TextField("–", text: f("kg")).keyboardType(.decimalPad).input(center: true) }
-            Field(label: "@ RPE") { TextField("8", text: f("rpe")).keyboardType(.decimalPad).input(center: true) }
+            Field(label: "Kg") { TextField("–", text: comma("kg")).keyboardType(.decimalPad).input(center: true) }
+            Field(label: "@ RPE") { TextField("8", text: comma("rpe")).keyboardType(.decimalPad).input(center: true) }
         }
         .padding(.top, 10)
         Text("@8 = 2 ponavljanja u rezervi, @10 = do otkaza.").font(C.text(11)).foregroundColor(C.muted).padding(.top, 4)
     }
 }
 
-/// "Drugačije za": an athlete's own kg / reps / @ (gym), distance / reps / split (run) or km / pace (run in km).
+/// "Drugačije za": an athlete's own kg / reps / @ (gym), distance / reps / split / rest (run) or km / pace (run in km).
 /// An empty box shows the plan in grey and means "as planned"; only typed numbers are stored, in item.per[athleteId].
 struct PerSection: View {
     @Binding var s: JSON
@@ -467,7 +487,7 @@ struct PerSection: View {
         }
         let rows = athletes.filter { per[$0.string("id")].isObject }
         let free = athletes.filter { !per[$0.string("id")].isObject }
-        return VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: C.narrow || it.string("type") != "gym" ? 14 : 6) {
             if !athletes.isEmpty {
                 if !rows.isEmpty {
                     Rectangle().fill(C.stone).frame(height: 1).padding(.top, 10).padding(.bottom, 4)
@@ -485,10 +505,10 @@ struct PerSection: View {
     }
 
     private func own(_ id: String, _ key: String) -> Binding<String> {
-        Binding(get: { s["items"][index]["per"][id].string(key) }, set: { v in
+        Binding(get: { Fmt.comma(s["items"][index]["per"][id].string(key)) }, set: { v in
             let t = v.trimmingCharacters(in: .whitespaces)
             // the coach typed a kg himself: it is for every set again
-            if key == "kg" && t != s["items"][index]["per"][id].string("kg") { s["items"][index]["per"][id].remove("kgs") }
+            if key == "kg" && Fmt.comma(t) != Fmt.comma(s["items"][index]["per"][id].string("kg")) { s["items"][index]["per"][id].remove("kgs") }
             if t.isEmpty { s["items"][index]["per"][id].remove(key) } else { s["items"][index]["per"][id][key] = .str(t) }
             dirty = true
         })
@@ -496,13 +516,9 @@ struct PerSection: View {
 
     private func box(_ id: String, _ key: String, _ kb: UIKeyboardType) -> some View {
         let plan = it.string(key)
-        return TextField(plan.isEmpty ? "–" : plan, text: own(id, key))
+        return TextField(text: own(id, key), prompt: hintText(plan.isEmpty ? "–" : plan)) { Text(key) }
             .keyboardType(kb)
-            .font(.system(size: 16, weight: .bold)).foregroundColor(C.blue)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 4).frame(minHeight: 42)
-            .background(RoundedRectangle(cornerRadius: 10).fill(C.field))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(C.stone, lineWidth: 1))
+            .input(center: true, color: C.blue)
     }
 
     /// What an empty own box stands for: the plan, except a split under another distance (then no split).
@@ -511,54 +527,88 @@ struct PerSection: View {
     }
 
     private func remove(_ id: String) -> some View {
-        roundButton("xmark", bg: C.chalk, size: 36) {
+        roundButton("xmark", bg: C.chalk, size: 38) {
             s["items"][index]["per"].remove(id)
             dirty = true
         }
     }
 
+    /// The name on its own line, ✕ on the right; the boxes go under it.
+    private func nameLine(_ name: Text, _ id: String) -> some View {
+        HStack(spacing: 6) {
+            name.lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+            remove(id)
+        }
+    }
+
+    private func reps(_ id: String) -> some View {
+        HStack(spacing: 4) {
+            box(id, "distance", .numberPad).frame(width: 64)
+            Text("m  ×").font(C.text(14)).foregroundColor(C.muted).fixedSize()
+            box(id, "reps", .numberPad).frame(width: 46)
+        }
+    }
+
+    /// One time under its label: Prolaz or Pauza. An empty box shows the plan's in grey.
+    private func timeBox(_ id: String, _ o: JSON, _ key: String, _ label: String) -> some View {
+        let plan = planFor(o, key)
+        let p = Fmt.parseTime(plan)
+        return Field(label: label) {
+            // a rest is never "seconds only": 30 s today can be 1:30 for someone else
+            TimeFieldView(value: o.string(key), hint: plan, secondsOnly: key != "rest" && p > 0 && p < 45,
+                          keepHintSeconds: true, color: C.blue) { v in setOwn(id, key, v) }
+                .id(id + "/" + key + "/" + plan)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     @ViewBuilder private func row(_ at: JSON) -> some View {
         let id = at.string("id")
         let o = it["per"][id]
-        let name = Text(Fmt.shortName(at.string("name"))).font(C.bold(14)).foregroundColor(C.ink).lineLimit(1)
+        let name = Text(Fmt.shortName(at.string("name"))).font(C.bold(14)).foregroundColor(C.ink)
         switch it.string("type") {
         case "gym":
             VStack(alignment: .leading, spacing: 2) {
+                if C.narrow { nameLine(name, id) }
                 HStack(spacing: 4) {
-                    name.frame(width: 64, alignment: .leading)
+                    if !C.narrow { name.lineLimit(2).minimumScaleFactor(0.8).frame(width: 66, alignment: .leading) }
                     box(id, "sets", .numberPad)
                     box(id, "reps", .numbersAndPunctuation)
                     box(id, "kg", .decimalPad)
                     box(id, "rpe", .decimalPad)
-                    remove(id)
+                    if !C.narrow { remove(id) }
                 }
                 if !Model.kgsList(o).isEmpty {
                     // a copy from what they lifted: kg set by set; typing a kg above makes every set the same again
                     Text("Po serijama: " + Model.kgsText(o) + " kg. Upiši kg gore = iste u svim serijama.")
-                        .font(C.text(12)).foregroundColor(C.own).padding(.leading, 68)
+                        .font(C.text(12)).foregroundColor(C.own).padding(.leading, C.narrow ? 0 : 70)
                 }
             }
         case "run":
-            VStack(alignment: .leading, spacing: 4) {
-                HStack { name; Spacer(); remove(id) }
-                HStack(spacing: 4) {
-                    box(id, "distance", .numberPad).frame(width: 64)
-                    Text("m  ×").font(C.text(14)).foregroundColor(C.muted)
-                    box(id, "reps", .numberPad).frame(width: 46)
-                    let plan = planFor(o, "target")
-                    TimeFieldView(value: o.string("target"), hint: plan, secondsOnly: Fmt.parseTime(plan) > 0 && Fmt.parseTime(plan) < 45,
-                                  keepHintSeconds: true) { v in setOwn(id, "target", v) }
-                        .id(id + "/" + plan)
+            VStack(alignment: .leading, spacing: 6) {
+                if C.narrow {
+                    nameLine(name, id)
+                    reps(id)
+                } else {
+                    HStack(spacing: 6) {
+                        name.lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                        reps(id)
+                        remove(id)
+                    }
+                }
+                HStack(alignment: .top, spacing: 12) {
+                    timeBox(id, o, "target", "Prolaz")
+                    timeBox(id, o, "rest", "Pauza")
                 }
             }
         default:
             VStack(alignment: .leading, spacing: 4) {
-                HStack { name; Spacer(); remove(id) }
+                nameLine(name, id)
                 HStack(spacing: 4) {
-                    box(id, "km", .decimalPad).frame(width: 64)
-                    Text("km").font(C.text(14)).foregroundColor(C.muted)
-                    TimeFieldView(value: o.string("pace"), hint: planFor(o, "pace"), secondsOnly: false, keepHintSeconds: true) { v in setOwn(id, "pace", v) }
-                    Text("/km").font(C.text(14)).foregroundColor(C.muted)
+                    box(id, "km", .decimalPad).frame(minWidth: 46, maxWidth: 64)
+                    Text("km").font(C.text(14)).foregroundColor(C.muted).fixedSize()
+                    TimeFieldView(value: o.string("pace"), hint: planFor(o, "pace"), secondsOnly: false, keepHintSeconds: true, color: C.blue) { v in setOwn(id, "pace", v) }
+                    Text("/km").font(C.text(14)).foregroundColor(C.muted).fixedSize()
                 }
             }
         }

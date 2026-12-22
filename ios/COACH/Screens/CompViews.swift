@@ -181,21 +181,34 @@ struct CompsView: View {
     }
 
     private func actions(_ d: JSON) -> some View {
-        HStack(spacing: 16) {
-            Button { result = CompTarget(athlete: "", discipline: d.string("id")) } label: {
-                Text("+ REZULTAT").font(C.display(13)).tracking(0.8).foregroundColor(C.night)
-                    .padding(.horizontal, 14).padding(.vertical, 9)
-                    .background(Capsule().fill(C.coral))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                addResult(d)
+                Spacer(minLength: 8)
+                change(d)
             }
-            .buttonStyle(.plain)
-            Spacer()
-            Button("Preimenuj") {
-                newName = d.string("name")
-                renaming = d
+            VStack(alignment: .leading, spacing: 4) {
+                addResult(d)
+                HStack(spacing: 4) { change(d) }.padding(.leading, -8)
             }
-            .font(C.bold(13)).foregroundColor(C.blue)
-            Button("Obriši") { deleting = d }.font(C.bold(13)).foregroundColor(C.red)
         }
+    }
+
+    private func addResult(_ d: JSON) -> some View {
+        Button { result = CompTarget(athlete: "", discipline: d.string("id")) } label: {
+            Text("+ REZULTAT").font(C.display(13)).tracking(0.8).foregroundColor(C.night)
+                .padding(.horizontal, 14).padding(.vertical, 9)
+                .background(Capsule().fill(C.coral))
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private func change(_ d: JSON) -> some View {
+        TextButton(title: "Preimenuj", color: C.blue) {
+            newName = d.string("name")
+            renaming = d
+        }
+        TextButton(title: "Obriši", color: C.red) { deleting = d }
     }
 
     private var newButton: some View {
@@ -275,14 +288,14 @@ struct CompResultRow: View {
         let sub: String = Comp.day(result.string("date")) + (meet.isEmpty ? "" : "  ·  " + meet)
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(C.bold(14)).foregroundColor(C.ink).lineLimit(1)
-                Text(sub).font(C.text(12)).foregroundColor(C.muted).lineLimit(1)
+                Text(Fmt.glue(title)).font(C.bold(14)).foregroundColor(C.ink).lineLimit(2)
+                Text(Fmt.glue(sub)).font(C.text(12)).foregroundColor(C.muted).lineLimit(2)
             }
             Spacer(minLength: 4)
-            Text(Comp.text(unit, result.double("v"))).font(C.display(15)).foregroundColor(C.ink)
+            Text(Comp.text(unit, result.double("v"))).font(C.display(15)).foregroundColor(C.ink).lineLimit(1).fixedSize()
             Button(action: remove) {
                 Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundColor(C.muted)
-                    .frame(width: 34, height: 34)
+                    .frame(width: 38, height: 38)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -341,7 +354,7 @@ struct NewDisciplineSheet: View {
     }
 
     private var units: some View {
-        HStack(spacing: 6) {
+        FlowLayout(spacing: 6) {
             ForEach(Comp.units.indices, id: \.self) { i in
                 Chip(title: Comp.unitNames[i], on: unit == Comp.units[i]) { unit = Comp.units[i] }
             }
@@ -477,11 +490,11 @@ struct CompResultSheet: View {
         if u == Comp.time {
             Field(label: "Vrijeme: sati, minute, sekunde") {
                 HStack(spacing: 6) {
-                    TextField("h", text: $h).keyboardType(.numberPad).input(center: true).frame(width: 54)
+                    TextField("h", text: $h).keyboardType(.numberPad).input(center: true).frame(minWidth: 36, maxWidth: 54)
                     Text(":").font(C.display(20)).foregroundColor(C.ink)
-                    TextField("min", text: $m).keyboardType(.numberPad).input(center: true).frame(width: 66)
+                    TextField("min", text: $m).keyboardType(.numberPad).input(center: true).frame(minWidth: 44, maxWidth: 66)
                     Text(":").font(C.display(20)).foregroundColor(C.ink)
-                    TextField("sek", text: $sec).keyboardType(.decimalPad).input(center: true).frame(width: 100)
+                    TextField("sek", text: $sec).keyboardType(.decimalPad).input(center: true).frame(minWidth: 60, maxWidth: 100)
                     Spacer(minLength: 0)
                 }
             }

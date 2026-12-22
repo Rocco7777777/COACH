@@ -67,6 +67,21 @@ enum SelfTest {
             check("naslov za 30 min", TrainingAlerts.title(u, u.start.addingTimeInterval(-30 * 60)) == "Trening za 30 min")
             check("tekst", TrainingAlerts.text(u).contains("Bench press"))
         }
+        // "Drugačije za" on the track: the coach's own rest for one athlete
+        let own: JSON = ["a": ["rest": "5:00"], "b": ["distance": "300", "reps": "4", "rest": "2:30"], "c": ["target": "1:27.5"]]
+        let track: JSON = ["id": "r", "type": "run", "distance": "400", "reps": "5", "target": "1:30", "rest": "1:30", "per": own]
+        let ra = Model.forAthlete(track, "a"), rb = Model.forAthlete(track, "b"), rc = Model.forAthlete(track, "c")
+        check("vlastita pauza", ra.string("rest") == "5:00" && ra.string("target") == "1:30" && ra.string("reps") == "5")
+        check("pauza uz drugu dionicu", rb.string("rest") == "2:30" && !rb.has("target"))
+        check("bez vlastite = plan", rc.string("rest") == "1:30" && Model.forAthlete(track, "x").string("rest") == "1:30")
+        check("pauza u planu", Model.plan(ra) == "prolaz 1:30  ·  pauza 5:00" && Model.plan(rc) == "prolaz 1:27,5  ·  pauza 1:30")
+        check("pauza tekst", Model.ownText(track, "a") == "pauza 5:00" && Model.ownText(track, "b") == "300m  ·  4×  ·  bez prolaza  ·  pauza 2:30")
+        let trackDay: JSON = ["id": "st_track", "date": "2026-12-07", "title": "Dionice", "items": .arr([track])]
+        let n5 = SessionCopy.make(s, trackDay, date: "2026-12-14", ticked: [], percent: 0, step: 0.5)
+        check("kopija drži pauzu", n5["items"][0]["per"]["a"].string("rest") == "5:00")
+        check("sekunde uz minutu plana", TimeFieldView.takesMinute("28", 90) && !TimeFieldView.takesMinute("59", 60)
+              && !TimeFieldView.takesMinute("90", 240) && !TimeFieldView.takesMinute("", 90))
+        check("lijepljenje", Fmt.glue("4 × 5  ·  Petra N.") == "4\u{00A0}×\u{00A0}5\u{00A0}\u{00A0}·  Petra\u{00A0}N." && Fmt.comma("1:02.45") == "1:02,45")
         for id in ["st_src", "st_soon"] { s.delete(Store.sessions, id) }
         for a in ["demo_ivan", "demo_luka", "demo_marko"] { s.delete(Store.results, Model.resultId("st_src", a)) }
         return out

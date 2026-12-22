@@ -105,7 +105,7 @@ struct PlanCard: View {
         return VStack(alignment: .leading, spacing: 10) {
             if !groups.isEmpty { Label12("Za: " + groups, color: Color(hex: 0x8A9096)) }
             if !session.string("notes").isEmpty {
-                Text(session.string("notes")).font(C.text(14)).foregroundColor(C.mutedLight)
+                Text(Fmt.glue(session.string("notes"))).font(C.text(14)).foregroundColor(C.mutedLight)
             }
             ForEach(session["items"].list.filter { $0.isObject }, id: \.idKey) { it in item(it) }
         }
@@ -119,12 +119,12 @@ struct PlanCard: View {
         let p = Model.plan(it)
         let owns = team.compactMap { at -> String? in
             let o = Model.ownText(it, at.string("id"))
-            return o.isEmpty ? nil : Fmt.shortName(at.string("name")) + ":  " + o
+            return o.isEmpty ? nil : Fmt.shortName(at.string("name")) + ":  " + Fmt.glue(o)
         }
         return VStack(alignment: .leading, spacing: 2) {
-            Text(Model.title(it).uppercased()).font(C.display(16))
+            Text(Fmt.glue(Model.title(it).uppercased())).font(C.display(16))
                 .foregroundColor(type == "run" ? C.coral : type == "gps" ? C.green : .white)
-            if !p.isEmpty { Text(p).font(C.text(13)).foregroundColor(C.mutedLight) }
+            if !p.isEmpty { Text(Fmt.glue(p)).font(C.text(13)).foregroundColor(C.mutedLight) }
             ForEach(owns, id: \.self) { Text($0).font(C.bold(13)).foregroundColor(Color(hex: 0xFF8A80)) }
             if !it.string("note").isEmpty { Text(it.string("note")).font(C.text(13)).foregroundColor(Color(hex: 0x8A9096)) }
         }
@@ -188,9 +188,9 @@ struct ResultCard: View {
         let t = Model.totals(session, result)
         let sum = (t.km > 0 ? Fmt.n2(t.km) + " km" : "") + (t.km > 0 && t.kg > 0 ? " · " : "") + (t.kg > 0 ? Fmt.n(t.kg) + " kg" : "")
         Card {
-            HStack(alignment: .top) {
+            HeadRow {
                 Text(athlete.string("name")).font(C.bold(15)).foregroundColor(C.ink)
-                Spacer()
+            } tags: {
                 if t.done > 0 {
                     Tag(text: sum.isEmpty ? "Upisano" : sum, fg: .white, bg: C.green)
                 } else {
@@ -222,7 +222,7 @@ struct ResultCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Label12(Model.title(it))
                     if lines.isEmpty { Text("–").font(C.bold(14)).foregroundColor(C.ink) }
-                    ForEach(lines, id: \.self) { Text($0).font(C.bold(14)).foregroundColor(C.ink) }
+                    ForEach(lines, id: \.self) { Text(Fmt.glue($0)).font(C.bold(14)).foregroundColor(C.ink) }
                 }
                 .padding(.top, 10)
             }
@@ -234,10 +234,10 @@ struct ResultCard: View {
         let times = en.map { $0.string("t") }
         let vals = times.map { Fmt.parseTime($0) }.filter { $0 > 0 }
         return VStack(alignment: .leading, spacing: 2) {
-            Label12(Model.title(it) + (target > 0 ? "  ·  cilj " + it.string("target") : ""))
-            Text(times.map { $0.isEmpty ? "–" : $0 }.joined(separator: "   ")).font(C.bold(en.count > 5 ? 13 : 14)).foregroundColor(C.ink)
+            Label12(Model.title(it) + (target > 0 ? "  ·  cilj " + Fmt.comma(it.string("target")) : ""))
+            Text(times.map { $0.isEmpty ? "–" : Fmt.comma($0) }.joined(separator: "   ")).font(C.bold(en.count > 5 ? 13 : 14)).foregroundColor(C.ink)
             if !vals.isEmpty {
-                Text("prosjek " + Fmt.time(vals.reduce(0, +) / Double(vals.count))).font(C.text(12)).foregroundColor(C.muted)
+                Text("prosjek " + Fmt.comma(Fmt.time(vals.reduce(0, +) / Double(vals.count)))).font(C.text(12)).foregroundColor(C.muted)
             }
         }
     }
@@ -249,7 +249,7 @@ struct ResultCard: View {
         let splits = run["splits"].list.map { Fmt.clock($0.doubleValue()) }
         return VStack(alignment: .leading, spacing: 2) {
             Label12("Trčanje " + Model.title(it) + (it.string("pace").isEmpty ? "" : "  ·  cilj " + it.string("pace") + "/km"))
-            Text(Model.runLine(run)).font(C.bold(14)).foregroundColor(tp > 0 && pace > 0 ? C.pace(Model.paceLevel(pace, tp)) : C.ink)
+            Text(Fmt.glue(Model.runLine(run))).font(C.bold(14)).foregroundColor(tp > 0 && pace > 0 ? C.pace(Model.paceLevel(pace, tp)) : C.ink)
             if !splits.isEmpty { Text("po km: " + splits.joined(separator: "  ")).font(C.text(12)).foregroundColor(C.muted) }
         }
     }

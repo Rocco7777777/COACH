@@ -152,7 +152,7 @@ struct LogbookView: View {
 
     private func noPhone(_ s: JSON, _ athletes: [JSON]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("BEZ MOBITELA? DODIRNI SVOJE IME I UPIŠI SAM").font(.system(size: 11, weight: .bold)).tracking(0.9).foregroundColor(C.muted)
+            Text("BEZ MOBITELA? DODIRNI SVOJE IME I UPIŠI SAM").font(C.heavy(11)).tracking(0.9).foregroundColor(C.muted)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(athletes, id: \.idKey) { at in
@@ -179,10 +179,10 @@ struct LogbookView: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 8) {
                 RoundedRectangle(cornerRadius: 2).fill(accent).frame(width: 4, height: 18)
-                Text(Model.title(it).uppercased()).font(C.display(17)).foregroundColor(C.ink)
+                Text(Fmt.glue(Model.title(it).uppercased())).font(C.display(17)).foregroundColor(C.ink)
             }
             let plan = Model.plan(it)
-            if !plan.isEmpty { Text(plan).font(C.bold(13)).foregroundColor(C.muted) }
+            if !plan.isEmpty { Text(Fmt.glue(plan)).font(C.bold(13)).foregroundColor(C.muted) }
         }
     }
 
@@ -201,28 +201,56 @@ struct LogbookView: View {
         step[itemId] = k
     }
 
-    /// Name over a small line with every rep / set of that athlete, the one on screen in coral.
-    private func who(_ name: String, _ line: Text, _ own: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(Fmt.shortName(name)).font(C.bold(14)).foregroundColor(C.ink).lineLimit(1)
-            line.font(.system(size: 11, weight: .semibold)).lineLimit(1)
-            if !own.isEmpty { Text(own).font(.system(size: 11, weight: .semibold)).foregroundColor(C.own).lineLimit(1) }
+    /// One athlete in a card: the name over a small line with their reps / sets (the one on screen in coral), next to
+    /// the boxes, and the coach's own numbers for them on a full line under both. On a small screen or with large
+    /// letters the small line gets its own line too, and with wide boxes (a time) also the name.
+    @ViewBuilder
+    private func row<B: View>(_ name: String, _ strip: Text, _ own: String, wide: Bool, @ViewBuilder boxes: () -> B) -> some View {
+        let nm = Text(Fmt.shortName(name)).font(C.bold(14)).foregroundColor(C.ink)
+        let small = strip.font(C.bold(11))
+        let mine = Text(Fmt.glue(own)).font(C.bold(12)).foregroundColor(C.own)
+        VStack(alignment: .leading, spacing: 2) {
+            if !C.narrow {
+                HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: 1) { nm; small }.frame(maxWidth: .infinity, alignment: .leading)
+                    boxes()
+                }
+                if !own.isEmpty { mine }
+            } else if wide {
+                nm
+                small
+                if !own.isEmpty { mine }
+                HStack(spacing: 6) {
+                    Spacer(minLength: 0)
+                    boxes()
+                }
+                .padding(.top, 3)
+            } else {
+                HStack(spacing: 6) {
+                    nm.frame(maxWidth: .infinity, alignment: .leading)
+                    boxes()
+                }
+                small
+                if !own.isEmpty { mine }
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func line(_ d: JSON, _ it: JSON, _ n: Int, _ k: Int) -> Text {
         let en = Model.entries(d, it.string("id"))
         let run = it.string("type") == "run"
         let hold = Model.hold(it)
-        var out = Text("")
-        for i in 0..<n {
+        // only the ones around k, so the one on screen is never cut off
+        let room = C.narrow ? 8 : 4
+        let from = max(0, min(k - room + 2, n - room)), to = min(n, from + room)
+        var out = Text(from > 0 ? "…  " : "").foregroundColor(C.muted)
+        for i in from..<to {
             let e = i < en.count ? en[i] : JSON.null
             let v: String
             if run { v = e.string("t").isEmpty ? "–" : e.string("t") } else { v = e.bool("done") ? e.string("kg") + "×" + e.string("reps") + (hold ? "s" : "") : "–" }
-            out = out + Text((i > 0 ? "  " : "") + v).foregroundColor(i == k ? C.coral : Color(hex: 0x9CA1A5))
+            out = out + Text((i > from ? "  " : "") + Fmt.comma(v)).foregroundColor(i == k ? C.coral : C.muted)
         }
-        return out
+        return to < n ? out + Text("  …").foregroundColor(C.muted) : out
     }
 
     // run reps: everyone's time for rep k
@@ -243,15 +271,15 @@ struct LogbookView: View {
                     let d = doc(id, name)
                     let e = Model.entries(d, itemId)
                     let t = k < e.count ? e[k].string("t") : ""
-                    HStack(spacing: 6) {
-                        who(name, line(d, it, n, k), Model.ownText(it, id))
+                    row(name, line(d, it, n, k), Model.ownText(it, id), wide: true) {
                         TimeFieldView(value: t, hint: mine.string("target"), secondsOnly: target > 0 && target < 45) { v in
                             edit(id, name, itemId, k) { $0["t"] = .str(v) }
                         }
                         .id("\(id)/\(itemId)/\(k)")
-                        DiffText(t: Fmt.parseTime(t), target: target).frame(width: 50, alignment: .trailing)
+                        // its place is kept while there is no time yet, so the boxes stand under each other
+                        HStack { DiffText(t: Fmt.parseTime(t), target: target) }.frame(width: C.narrow ? 72 : 52, alignment: .trailing)
                     }
-                    .padding(.top, 8)
+                    .padding(.top, C.narrow ? 14 : 8)
                 }
             }
         }
@@ -278,7 +306,7 @@ struct LogbookView: View {
                 let id = at.string("id"), name = at.string("name")
                 let mine = Model.forAthlete(it, id)
                 if k < Self.count(mine, "sets") {
-                    gymRow(it, mine, at, k).padding(.top, 8)
+                    gymRow(it, mine, at, k).padding(.top, C.narrow ? 12 : 8)
                 }
             }
         }
@@ -306,9 +334,8 @@ struct LogbookView: View {
         }
         let kg = shown("kg"), reps = shown("reps")
         let done = e.bool("done")
-        return HStack(spacing: 6) {
-            who(name, line(d, it, n, k), Model.ownText(it, id))
-            TextField("kg", text: Binding(get: { kg }, set: { v in
+        return row(name, line(d, it, n, k), Model.ownText(it, id), wide: false) {
+            TextField("kg", text: Binding(get: { Fmt.comma(kg) }, set: { v in
                 edit(id, name, itemId, k) { c in
                     if untouched { prefill(&c, kg, reps) }
                     c["kg"] = .str(v)
@@ -358,7 +385,8 @@ struct LogbookView: View {
                 let run = Model.entries(doc(id, name), itemId).first ?? .object()
                 let own = Model.ownText(it, id)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(Fmt.shortName(name) + (own.isEmpty ? "" : "   " + own)).font(C.bold(14)).foregroundColor(C.ink)
+                    Text(Fmt.shortName(name)).font(C.bold(14)).foregroundColor(C.ink)
+                    if !own.isEmpty { Text(Fmt.glue(own)).font(C.bold(12)).foregroundColor(C.own) }
                     if Model.recorded(run) {
                         Text(Model.runLine(run)).font(C.bold(13)).foregroundColor(C.ink)
                     } else {
@@ -388,7 +416,8 @@ struct DiffText: View {
             if abs(d) < 0.005 {
                 Text("točno").font(C.bold(13)).foregroundColor(C.green)
             } else {
-                Text((d > 0 ? "+" : "−") + Fmt.secs(abs(d), pad: false) + " s").font(C.bold(13)).foregroundColor(d > 0 ? C.red : C.green)
+                Text((d > 0 ? "+" : "−") + Fmt.comma(Fmt.secs(abs(d), pad: false)) + " s").font(C.bold(13)).foregroundColor(d > 0 ? C.red : C.green)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
         }
     }

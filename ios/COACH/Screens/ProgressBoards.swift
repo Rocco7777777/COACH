@@ -22,10 +22,12 @@ struct ProgressTab: View {
                     StatTile(value: Fmt.n((season.km * 10).rounded() / 10), label: "km pretrčano", bg: C.carbon, fg: .white)
                     StatTile(value: Fmt.n2((season.kg / 10).rounded() / 100), label: "tona podignuto", bg: C.coral, fg: C.night)
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 12) {
                     StatTile(value: "\(Int(season.n))", label: "treninga", bg: C.card, fg: C.ink)
-                    StatTile(value: sleep7(me), label: "san, zadnjih 7 dana", bg: C.blueFill, fg: .white)
+                    StatTile(value: sleep7(me), label: "san, 7 dana", bg: C.blueFill, fg: .white)
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 if !comps.isEmpty || !waiting.isEmpty { mine(comps, waiting) }
                 Text("PO VJEŽBI").font(C.display(15)).foregroundColor(C.ink).padding(.top, 14)
                 if series.isEmpty {
@@ -95,7 +97,7 @@ struct StatTile: View {
             Text(value).font(C.display(28)).foregroundColor(fg).lineLimit(1).minimumScaleFactor(0.6)
             Text(label).font(C.text(12)).foregroundColor(fg.opacity(0.75))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) // tiles in a row are equally tall
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 14).fill(bg))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(bg == C.card ? C.stone : .clear, lineWidth: 1))
@@ -111,15 +113,16 @@ struct SeriesRow: View {
         let sub: String = subText(comp, d)
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(series.name).font(C.bold(15)).foregroundColor(C.ink).lineLimit(1)
-                if !sub.isEmpty { Text(sub).font(C.text(12)).foregroundColor(C.muted).lineLimit(1) }
+                Text(series.name).font(C.bold(15)).foregroundColor(C.ink).lineLimit(2)
+                if !sub.isEmpty { Text(Fmt.glue(sub)).font(C.text(12)).foregroundColor(C.muted).lineLimit(2) }
             }
             Spacer(minLength: 4)
-            Sparkline(values: pts.map { $0.tr }, lower: series.lower).frame(width: 70, height: 28)
+            Sparkline(values: pts.map { $0.tr }, lower: series.lower).frame(width: C.narrow ? 46 : C.width < 400 ? 58 : 70, height: 28)
             if let d = d, abs(d.change) > 0.0001 {
                 Text(Progress.deltaText(series, d.change)).font(C.bold(13))
                     .foregroundColor(Progress.good(series, d.change) ? C.green : C.coral)
-                    .frame(minWidth: 64, alignment: .trailing)
+                    .lineLimit(1).fixedSize()
+                    .frame(minWidth: C.narrow ? 0 : 64, alignment: .trailing)
             }
             Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundColor(C.faint)
         }
@@ -260,29 +263,55 @@ struct SeriesView: View {
     }
 
     private func chips(_ s: Progress.Series) -> some View {
-        HStack(spacing: 8) {
-            Chip(title: "3 mj", on: range == Progress.r3m) { range = Progress.r3m }
-            Chip(title: "1 god", on: range == Progress.r1g) { range = Progress.r1g }
-            Chip(title: "Sve", on: range == Progress.rAll) { range = Progress.rAll }
-            Spacer()
-            if s.kind == Progress.gym {
-                Chip(title: "Najteži set", on: top, onColor: C.blueFill) { top.toggle() }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                ranges
+                Spacer(minLength: 8)
+                if s.kind == Progress.gym { heaviest }
+            }
+            FlowLayout(spacing: 8) {
+                ranges
+                if s.kind == Progress.gym { heaviest }
             }
         }
+    }
+
+    @ViewBuilder private var ranges: some View {
+        Chip(title: "3 mj", on: range == Progress.r3m) { range = Progress.r3m }
+        Chip(title: "1 god", on: range == Progress.r1g) { range = Progress.r1g }
+        Chip(title: "Sve", on: range == Progress.rAll) { range = Progress.rAll }
+    }
+
+    private var heaviest: some View {
+        Chip(title: "Najteži set", on: top, onColor: C.blueFill) { top.toggle() }
     }
 
     /// One line of the list: the date, the set or result, for the gym what it estimates, and REKORD.
     private func entry(_ s: Progress.Series, _ p: Progress.Pt) -> some View {
         let est: String = s.kind == Progress.gym && !top ? "= " + s.fmt(p.v) + " kg" : ""
-        return HStack(spacing: 8) {
-            Text(Progress.date(p.day)).font(C.bold(13)).foregroundColor(C.ink).frame(width: 86, alignment: .leading)
-            Text(p.set).font(C.text(13)).foregroundColor(C.muted).lineLimit(1)
-            Spacer(minLength: 0)
-            if !est.isEmpty { Text(est).font(C.bold(13)).foregroundColor(C.ink).lineLimit(1).fixedSize() }
-            if p.pr { Tag(text: "REKORD", fg: .white, bg: C.coral) }
+        let date = Text(Progress.date(p.day)).font(C.bold(13)).foregroundColor(C.ink)
+        let set = Text(Fmt.glue(p.set)).font(C.text(13)).foregroundColor(C.muted)
+        let value = Text(est).font(C.bold(13)).foregroundColor(C.ink).lineLimit(1).fixedSize()
+        // one line where everything fits, else the set goes under the date
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                date.frame(width: 86 * C.zoom, alignment: .leading)
+                set
+                Spacer(minLength: 0)
+                if !est.isEmpty { value }
+                if p.pr { record }
+            }
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) { date; set }
+                Spacer(minLength: 0)
+                if !est.isEmpty { value }
+                if p.pr { record }
+            }
         }
         .padding(.vertical, 4)
     }
+
+    private var record: some View { Tag(text: "REKORD", fg: C.night, bg: C.coral) }
 
     private func chart(_ s: Progress.Series, _ pts: [Progress.Pt]) -> some View {
         // lower is better (times, pace): plot negated so faster sits higher
@@ -419,7 +448,7 @@ struct BoardTab: View {
             HStack(spacing: 8) {
                 Text(text).font(C.text(13)).foregroundColor(C.muted)
                 Spacer(minLength: 4)
-                Text("ODABERI VJEŽBE").font(C.bold(12)).foregroundColor(C.blue)
+                Text("ODABERI VJEŽBE").font(C.bold(12)).foregroundColor(C.blue).multilineTextAlignment(.trailing)
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
             .background(RoundedRectangle(cornerRadius: 14).fill(C.card))
@@ -491,16 +520,16 @@ struct BoardRow: View {
                     .background(RoundedRectangle(cornerRadius: 10).fill(medal ? C.coral : C.chip))
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(board.name).font(C.bold(15)).foregroundColor(C.ink).lineLimit(1)
+                Text(board.name).font(C.bold(15)).foregroundColor(C.ink).lineLimit(2)
                 Text(mine?.place == 1 ? "vodiš, \(board.rows.count) na ljestvici" : "vodi " + Fmt.shortName(lead.name) + " · " + Boards.value(board, lead, prog))
-                    .font(C.text(12)).foregroundColor(C.muted).lineLimit(1)
+                    .font(C.text(12)).foregroundColor(C.muted).lineLimit(2)
             }
             Spacer(minLength: 4)
             if coach {
-                Text("\(board.rows.count) sport.").font(C.text(12)).foregroundColor(C.muted)
+                Text("\(board.rows.count) sport.").font(C.text(12)).foregroundColor(C.muted).fixedSize()
             } else if let m = mine {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(Boards.value(board, m, prog)).font(C.bold(14)).foregroundColor(C.ink)
+                    Text(Boards.value(board, m, prog)).font(C.bold(14)).foregroundColor(C.ink).lineLimit(1).fixedSize()
                     Text(m.move > 0 ? "▲ \(m.move)" : m.move < 0 ? "▼ \(-m.move)" : "=")
                         .font(C.bold(12)).foregroundColor(m.move > 0 ? C.green : m.move < 0 ? C.coral : Color(hex: 0xA9AFB3))
                 }
@@ -537,7 +566,7 @@ struct BoardDetail: View {
                             if !r.sub.isEmpty { Text(r.sub).font(C.text(12)).foregroundColor(C.muted) }
                         }
                         Spacer()
-                        Text(Boards.value(board, r, prog)).font(C.bold(15)).foregroundColor(C.ink)
+                        Text(Boards.value(board, r, prog)).font(C.bold(15)).foregroundColor(C.ink).lineLimit(1).fixedSize()
                     }
                     .padding(10)
                     .background(RoundedRectangle(cornerRadius: 12).fill(r.me ? C.coralSoft : C.card))
@@ -559,8 +588,8 @@ struct BoardDetail: View {
             VStack(spacing: 6) {
                 Text(Fmt.initials(r.name)).font(C.display(16)).foregroundColor(.white)
                     .frame(width: 44, height: 44).background(Circle().fill(r.me ? C.coral : C.carbon))
-                Text(Fmt.shortName(r.name)).font(C.bold(12)).foregroundColor(C.ink).lineLimit(1)
-                Text(Boards.value(board, r, prog)).font(C.text(11)).foregroundColor(C.muted).lineLimit(1)
+                Text(Fmt.shortName(r.name)).font(C.bold(12)).foregroundColor(C.ink).lineLimit(1).minimumScaleFactor(0.7)
+                Text(Boards.value(board, r, prog)).font(C.text(11)).foregroundColor(C.muted).lineLimit(1).minimumScaleFactor(0.7)
                 Text("\(i + 1)").font(C.display(24)).foregroundColor(i == 0 ? C.night : .white)
                     .frame(maxWidth: .infinity, minHeight: height)
                     .background(RoundedRectangle(cornerRadius: 10).fill(i == 0 ? C.coral : C.carbon2))

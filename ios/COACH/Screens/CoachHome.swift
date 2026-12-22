@@ -126,6 +126,7 @@ struct DemoSwitch: View {
     var body: some View {
         Button { Demo.switchRole() } label: {
             Text(Prefs.isCoach ? "TRENER ⇄" : "SPORTAŠ ⇄").font(.system(size: 11, weight: .heavy)).foregroundColor(C.night)
+                .lineLimit(1).fixedSize()
                 .padding(.horizontal, 9).padding(.vertical, 5)
                 .background(Capsule().fill(C.coral))
         }
@@ -197,7 +198,7 @@ struct CoachPlanTab: View {
                         dayHeader(d, iso).padding(.top, i == 0 ? 4 : 14)
                         let mine = sessions.filter { $0.string("date") == iso }
                         if mine.isEmpty {
-                            Text("Odmor / nije upisano").font(C.text(13)).foregroundColor(Color(hex: 0x9CA1A5)).padding(.leading, 2)
+                            Text("Odmor / nije upisano").font(C.text(13)).foregroundColor(C.muted).padding(.leading, 2)
                         }
                         ForEach(mine, id: \.idKey) { s in
                             CoachSessionCard(session: s, path: $path)
@@ -232,9 +233,11 @@ struct CoachPlanTab: View {
                 .foregroundColor(iso == Fmt.today() ? C.coral : C.ink)
             Spacer()
             Button { path.append(CoachRoute.newSession(iso)) } label: {
-                Text("+ DODAJ").font(C.bold(13)).foregroundColor(C.blue).padding(.vertical, 6).padding(.leading, 10)
+                Text("+ DODAJ").font(C.bold(13)).foregroundColor(C.blue).lineLimit(1).fixedSize()
+                    .padding(.vertical, 10).padding(.leading, 16).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .padding(.vertical, -4) // a finger-sized place to tap, the list as tight as before
         }
     }
 }
@@ -261,15 +264,15 @@ struct CoachSessionCard: View {
         let groups = Groups.tag(store, session)
         let own = Model.ownNames(session, team)
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
+            HeadRow {
                 Text(session.string("title", "Trening").uppercased()).font(C.display(15)).foregroundColor(C.ink)
-                Spacer()
+            } tags: {
                 if !Model.time(session).isEmpty { Tag(text: "🕔 " + Model.time(session), fg: C.blue, bg: C.blueSoft) }
                 Tag(text: "\(done)/\(team.count) upisalo", fg: done > 0 ? .white : C.ink, bg: done > 0 ? C.green : C.chalk)
             }
-            if !items.isEmpty { Text(items).font(C.text(13)).foregroundColor(C.muted).padding(.top, 4) }
+            if !items.isEmpty { Text(Fmt.glue(items)).font(C.text(13)).foregroundColor(C.muted).padding(.top, 4) }
             if !groups.isEmpty { Tag(text: groups, fg: C.blue, bg: C.blueSoft).padding(.top, 6) }
-            if !own.isEmpty { Text("Drugačije za: " + own).font(C.bold(12)).foregroundColor(C.own).padding(.top, 3) }
+            if !own.isEmpty { Text("Drugačije za: " + Fmt.glue(own)).font(C.bold(12)).foregroundColor(C.own).padding(.top, 3) }
             if session.string("date") == Fmt.today() {
                 HStack {
                     Spacer()
@@ -353,8 +356,8 @@ struct AthleteTodayCard: View {
                 Initials(name: athlete.string("name"), size: 36, bg: red ? C.alarm : C.carbon)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(athlete.string("name")).font(C.bold(15)).foregroundColor(C.ink)
-                    Text(line(d)).font(C.text(12)).foregroundColor(C.muted)
-                    if red { Text(RedFlag.line(d)).font(C.bold(13)).foregroundColor(C.red).padding(.top, 2) }
+                    Text(Fmt.glue(line(d))).font(C.text(12)).foregroundColor(C.muted)
+                    if red { Text(Fmt.glue(RedFlag.line(d))).font(C.bold(13)).foregroundColor(C.red).padding(.top, 2) }
                 }
                 Spacer(minLength: 4)
                 if red {
@@ -452,7 +455,7 @@ struct AttendanceRow: View {
                     Text(all == 0 ? "Broji se kad upišu rezultate." : "\(yes) od \(all) treninga").font(C.text(13)).foregroundColor(C.muted)
                 }
                 Spacer()
-                if pct >= 0 { Text("\(pct) %").font(C.display(22)).foregroundColor(Attendance.color(pct)) }
+                if pct >= 0 { Text("\(pct) %").font(C.display(22)).foregroundColor(Attendance.color(pct)).fixedSize() }
                 Text("  →").font(C.display(20)).foregroundColor(C.ink)
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
@@ -471,11 +474,11 @@ struct TeamStrip: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Label12("Kod tima", color: Color(hex: 0x8A9096))
-                Text(Team.code.isEmpty ? "······" : Team.spaced(Team.code)).font(C.display(24)).foregroundColor(.white)
+                Text(Team.code.isEmpty ? "······" : Team.spaced(Team.code)).font(C.display(24)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer()
             ShareLink(item: Team.inviteText) {
-                Text("POZOVI").font(C.display(14)).foregroundColor(C.night)
+                Text("POZOVI").font(C.display(14)).foregroundColor(C.night).lineLimit(1).fixedSize()
                     .padding(.horizontal, 18).frame(height: 40)
                     .background(Capsule().fill(C.coral))
             }
