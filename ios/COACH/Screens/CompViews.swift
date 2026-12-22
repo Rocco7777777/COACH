@@ -384,6 +384,7 @@ struct CompResultSheet: View {
     @State private var athlete = ""
     @State private var discipline = ""
     @State private var date = Date()
+    @State private var calendar = false
     @State private var h = ""
     @State private var m = ""
     @State private var sec = ""
@@ -512,11 +513,25 @@ struct CompResultSheet: View {
 
     private var datePart: some View {
         Card {
-            DatePicker(selection: $date, in: ...Date(), displayedComponents: .date) {
+            // not the system's small date box: it cut the date to "22.12.20…"
+            HStack(spacing: 8) {
                 Text("Datum").font(C.bold(15)).foregroundColor(C.ink)
+                Spacer(minLength: 8)
+                Button { calendar.toggle() } label: {
+                    Text("📅  " + Comp.day(Fmt.iso(date))).font(C.bold(14)).foregroundColor(C.ink).lineLimit(1).fixedSize()
+                        .padding(.horizontal, 12).frame(minHeight: 46)
+                        .background(Capsule().stroke(C.stone, lineWidth: 1.2))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
             }
-            .environment(\.locale, Locale(identifier: "hr_HR"))
-            .tint(C.coral)
+            if calendar {
+                DatePicker("Datum", selection: $date, in: ...Date(), displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .environment(\.locale, Locale(identifier: "hr_HR"))
+                    .tint(C.coral)
+                    .padding(.top, 6)
+            }
         }
     }
 

@@ -201,6 +201,9 @@ struct LogbookView: View {
         step[itemId] = k
     }
 
+    /// "122,5" in large letters needs a wider box.
+    private var kgWidth: CGFloat { C.zoom > 1.1 ? 74 : 64 }
+
     /// One athlete in a card: the name over a small line with their reps / sets (the one on screen in coral), next to
     /// the boxes, and the coach's own numbers for them on a full line under both. On a small screen or with large
     /// letters the small line gets its own line too, and with wide boxes (a time) also the name.
@@ -227,7 +230,8 @@ struct LogbookView: View {
                 .padding(.top, 3)
             } else {
                 HStack(spacing: 6) {
-                    nm.frame(maxWidth: .infinity, alignment: .leading)
+                    // a long name gets smaller letters: broken over two lines it was cut in the middle of a word
+                    nm.lineLimit(1).minimumScaleFactor(0.65).frame(maxWidth: .infinity, alignment: .leading)
                     boxes()
                 }
                 small
@@ -297,7 +301,7 @@ struct LogbookView: View {
             stepper(itemId, k, all, "SERIJA").padding(.top, 10)
             HStack(spacing: 6) {
                 Spacer()
-                Label12("kg").frame(width: 64)
+                Label12("kg").frame(width: kgWidth)
                 Label12(hold ? "Sek." : "Pon.").frame(width: 52)
                 Label12("✓").frame(width: 44)
             }
@@ -341,7 +345,7 @@ struct LogbookView: View {
                     c["kg"] = .str(v)
                 }
             }))
-                .keyboardType(.decimalPad).input(center: true).frame(width: 64)
+                .keyboardType(.decimalPad).input(center: true).frame(width: kgWidth)
             TextField(Model.hold(it) ? "sek" : "pon", text: Binding(get: { reps }, set: { v in
                 edit(id, name, itemId, k) { c in
                     if untouched { prefill(&c, kg, reps) }

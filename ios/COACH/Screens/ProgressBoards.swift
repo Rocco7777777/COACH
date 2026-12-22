@@ -521,7 +521,7 @@ struct BoardRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(board.name).font(C.bold(15)).foregroundColor(C.ink).lineLimit(2)
-                Text(mine?.place == 1 ? "vodiš, \(board.rows.count) na ljestvici" : "vodi " + Fmt.shortName(lead.name) + " · " + Boards.value(board, lead, prog))
+                Text(mine?.place == 1 ? "vodiš, \(board.rows.count) na ljestvici" : Fmt.glue("vodi " + Fmt.shortName(lead.name) + " · " + Boards.value(board, lead, prog)))
                     .font(C.text(12)).foregroundColor(C.muted).lineLimit(2)
             }
             Spacer(minLength: 4)

@@ -358,7 +358,7 @@ struct ItemEditCard: View {
         if type != "run" && type != "gps" && !nm.isEmpty { head = nm }
         return HStack(spacing: 6) {
             RoundedRectangle(cornerRadius: 3).fill(accent).frame(width: 4, height: 18)
-            Text(head.uppercased()).font(C.display(16)).foregroundColor(C.ink).lineLimit(2).minimumScaleFactor(0.8)
+            Text(head.uppercased()).font(C.display(16)).foregroundColor(C.ink).lineLimit(3).minimumScaleFactor(0.8)
             Spacer(minLength: 4)
             roundButton("arrow.up", bg: C.chalk, size: 38) { move(-1) }
             roundButton("arrow.down", bg: C.chalk, size: 38) { move(1) }

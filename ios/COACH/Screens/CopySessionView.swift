@@ -325,13 +325,14 @@ struct CopyTickRow: View {
         let kg = up && from != to ? from + " → " + to + " kg" : from + " kg"
         let who = Fmt.shortName(a.name)
         if !a.fromDone {
-            Text(who + "  ·  ništa upisano, plan  ·  " + Fmt.glue(kg)).font(C.text(13)).foregroundColor(on ? C.own : C.muted)
+            Text(Fmt.glue(who + "  ·  ništa upisano, plan  ·  " + kg)).font(C.text(13)).foregroundColor(on ? C.own : C.muted)
         } else if up && a.warn {
-            Text("⚠ " + who + "  ·  @" + Fmt.n(a.rpe) + " prošli put  ·  " + Fmt.glue(kg)).font(C.bold(13)).foregroundColor(C.red)
+            Text(Fmt.glue("⚠ " + who + "  ·  @" + Fmt.n(a.rpe) + " prošli put  ·  " + kg)).font(C.bold(13)).foregroundColor(C.red)
+                .fixedSize(horizontal: false, vertical: true) // the new weight is the whole point of the line
                 .padding(.horizontal, 4).padding(.vertical, 1)
                 .background(RoundedRectangle(cornerRadius: 6).fill(C.redSoft))
         } else {
-            Text(who + "  ·  digao " + Fmt.glue(kg)).font(C.text(13)).foregroundColor(on ? C.own : C.muted)
+            Text(Fmt.glue(who + "  ·  digao " + kg)).font(C.text(13)).foregroundColor(on ? C.own : C.muted)
         }
     }
 

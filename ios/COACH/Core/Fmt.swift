@@ -129,11 +129,14 @@ enum Fmt {
     static func glue(_ raw: String) -> String {
         let nb = "\u{00A0}"
         var s = raw
-        for (a, b) in [("  ·  ", nb + nb + "·  "), (" · ", nb + "· "), (" × ", nb + "×" + nb), (" kg", nb + "kg"), (" pon.", nb + "pon."),
+        for (a, b) in [("  →  ", nb + nb + "→" + nb + nb), ("  ·  ", nb + nb + "·  "), (" · ", nb + "· "), (" × ", nb + "×" + nb), (" kg", nb + "kg"), (" pon.", nb + "pon."),
                        (" serij", nb + "serij"), ("→ ", "→" + nb), ("prolaz ", "prolaz" + nb), ("pauza ", "pauza" + nb), ("tempo ", "tempo" + nb)] {
             s = s.replacingOccurrences(of: a, with: b)
         }
-        // "Petra N." stays together
+        // "2,7 %", "5 g", "Kreatin 5" and "Petra N." stay together
+        for p in ["(\\d) ((?:%|g|h|s|m|km|mj\\.)(?!\\p{L}))", "(Protein|Kreatin|San|Odmor|Stres) ([\\d–])"] {
+            s = s.replacingOccurrences(of: p, with: "$1" + nb + "$2", options: .regularExpression)
+        }
         return s.replacingOccurrences(of: " (\\p{Lu}\\.)", with: nb + "$1", options: .regularExpression)
     }
 
