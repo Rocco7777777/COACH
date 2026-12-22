@@ -63,6 +63,17 @@ struct CoachHome: View {
         case "c-more": tab = 3
         case "c-session": if let t = today { path.append(CoachRoute.session(t.string("id"))) }
         case "c-log": if let t = today { path.append(CoachRoute.logbook(t.string("id"))) }
+        case "c-loggym":
+            // the last gym session, everyone's sets already in
+            let past = store.all(Store.sessions).filter { $0.string("date") < Fmt.today() && $0["items"].list.contains { $0.string("type") == "gym" } }
+            if let g = past.max(by: { $0.string("date") < $1.string("date") }) { path.append(CoachRoute.logbook(g.string("id"))) }
+        case "c-run":
+            // reps on the track with own numbers for two athletes
+            let runs = store.all(Store.sessions).filter { $0["items"].list.contains { $0.string("type") == "run" && $0["per"].isObject } }
+            if let r = runs.max(by: { $0.string("date") < $1.string("date") }) { path.append(CoachRoute.editSession(r.string("id"))) }
+        case "c-team": tab = 3; path.append(CoachRoute.team)
+        case "c-groups": tab = 3; path.append(CoachRoute.groups)
+        case "c-attend": tab = 3; path.append(CoachRoute.attendance)
         case "c-edit":
             let gym = store.all(Store.sessions).filter { $0.string("date") >= Fmt.today() && $0["items"].list.contains { $0.string("type") == "gym" } }
                 .sorted { $0.string("date") < $1.string("date") }.first
@@ -76,7 +87,7 @@ struct CoachHome: View {
         case "c-athlete":
             if let a = Groups.byName(store.all(Store.athletes)).first { tab = 1; path.append(CoachRoute.athlete(a.string("id"))) }
         case "c-boards": tab = 3; path.append(CoachRoute.boards)
-        case "c-comps": tab = 3; path.append(CoachRoute.comps)
+        case "c-comps", "c-result", "c-discipline": tab = 3; path.append(CoachRoute.comps)
         case "c-comp":
             if let s = Comp.series(store, Demo.me).first { tab = 1; path.append(CoachRoute.series(Demo.me, s.key)) }
         case "c-settings": path.append(CoachRoute.settings)

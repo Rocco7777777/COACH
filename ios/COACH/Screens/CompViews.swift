@@ -104,7 +104,14 @@ struct CompsView: View {
     // Small pieces: Xcode 26's type checker times out on one big body.
     var body: some View {
         let list = Comp.all(store)
-        return dialogs(page(list))
+        return dialogs(page(list)).task { await openShot() }
+    }
+
+    /// Screenshot mode: one of the two forms open.
+    private func openShot() async {
+        guard let s = Shot.name, s == "c-result" || s == "c-discipline" else { return }
+        try? await Task.sleep(nanoseconds: 900_000_000)
+        if s == "c-result" { result = CompTarget() } else { adding = true }
     }
 
     private func page(_ list: [JSON]) -> some View {

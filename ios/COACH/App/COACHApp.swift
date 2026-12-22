@@ -35,7 +35,10 @@ final class Nav: ObservableObject {
 /// Screenshot mode for the build machine: `-shot training|session|journal|wellness|progress|board|login|settings`,
 /// "c-…" for the coach's screens. `-dark YES` shows them in the dark theme (it lands in UserDefaults).
 enum Shot {
-    static var name: String? {
+    /// The screen being drawn by `-shot sheets` (Sheets.swift), else what the app was started with.
+    static var name: String? { forced ?? arg }
+    static var forced: String?
+    static var arg: String? {
         let a = ProcessInfo.processInfo.arguments
         if let i = a.firstIndex(of: "-shot"), i + 1 < a.count { return a[i + 1] }
         return nil
@@ -69,7 +72,11 @@ struct COACHApp: App {
 
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            if Shot.arg == "sheets" { SheetsView() } else { RootView() }
+            #else
             RootView()
+            #endif
         }
         // now and then iOS lets the app sync in the background: a start time the coach set since the app was opened
         .backgroundTask(.appRefresh(TrainingAlerts.refreshId)) {

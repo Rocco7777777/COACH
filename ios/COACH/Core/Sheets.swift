@@ -1,0 +1,115 @@
+#if DEBUG
+import SwiftUI
+import UIKit
+
+/// `-shot sheets` (Debug builds only): draws every screen at other phone widths and text sizes, as one tall picture
+/// each, into Documents/sheets. So the build machine shows what a small phone, big letters, long names and two groups
+/// do to a screen, also below the fold. Demo data only.
+@MainActor
+enum Sheets {
+    struct Look {
+        let name: String
+        let width: CGFloat
+        var big = false
+        var dark = false
+        /// Long name, two groups, own numbers on every exercise.
+        var stress = false
+    }
+
+    static let looks = [
+        Look(name: "375", width: 375),
+        Look(name: "320s", width: 320, stress: true),
+        Look(name: "375xs", width: 375, big: true, stress: true),
+        Look(name: "393d", width: 393, dark: true),
+    ]
+
+    static let athlete = ["training", "track", "gym", "session", "journal", "wellness", "progress", "series", "comp", "board", "podium", "settings"]
+    static let coach = ["c-plan", "c-session", "c-copy", "c-pick", "c-new", "c-edit", "c-run", "c-log", "c-loggym", "c-athletes", "c-athlete",
+                        "c-quest", "c-board", "c-more", "c-boards", "c-comps", "c-result", "c-discipline", "c-team", "c-groups", "c-attend"]
+
+    static func run(_ step: @escaping (String) -> Void) async {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("sheets")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        UIView.setAnimationsEnabled(false)
+        for look in looks {
+            Demo.start()
+            if look.stress { stress(Store.shared) }
+            Nav.shared.dark = look.dark
+            for name in athlete + coach + ["login", "join"] {
+                step(look.name + " " + name)
+                Shot.forced = name
+                Prefs.setProfile(name: Demo.team[0].1, role: name.hasPrefix("c-") ? "coach" : "athlete")
+                await draw(name, look, scene, dir)
+            }
+        }
+        Shot.forced = nil
+        try? Data("done".utf8).write(to: dir.appendingPathComponent("done.txt"))
+        step("done")
+    }
+
+    private static func draw(_ name: String, _ look: Look, _ scene: UIWindowScene, _ dir: URL) async {
+        let w = UIWindow(windowScene: scene)
+        w.frame = CGRect(x: 0, y: 0, width: look.width, height: ["c-athlete", "c-copy", "c-loggym", "c-comps"].contains(name) ? 3400 : 2200)
+        w.windowLevel = .normal + 1
+        if #available(iOS 17.0, *) { w.traitOverrides.preferredContentSizeCategory = look.big ? .extraExtraExtraLarge : .large }
+        let root: AnyView
+        switch name {
+        case "login": root = AnyView(LoginView().preferredColorScheme(look.dark ? .dark : .light))
+        case "join": root = AnyView(JoinView().preferredColorScheme(look.dark ? .dark : .light))
+        default: root = AnyView(RootView())
+        }
+        let vc = UIHostingController(rootView: root)
+        w.rootViewController = vc
+        w.isHidden = false
+        // the forms that open by themselves wait 0.9 s first
+        let late = ["c-copy", "c-pick", "podium", "wellness", "c-result", "c-discipline"].contains(name)
+        try? await Task.sleep(nanoseconds: late ? 2_600_000_000 : 1_100_000_000)
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 2
+        f.opaque = true
+        let img = UIGraphicsImageRenderer(size: w.bounds.size, format: f).image { _ in
+            w.drawHierarchy(in: w.bounds, afterScreenUpdates: true)
+        }
+        try? img.pngData()?.write(to: dir.appendingPathComponent(look.name + "_" + name + ".png"))
+        vc.presentedViewController?.dismiss(animated: false)
+        w.isHidden = true
+        w.rootViewController = nil
+    }
+
+    /// The hardest data a real team could have.
+    private static func stress(_ s: Store) {
+        s.seedPut(Store.athletes, ["id": "demo_ivan", "name": "Maksimilijan Aleksandrović-Petrović"])
+        s.seedPut(Store.config, ["id": .str(Groups.doc), "groups": .arr([
+            ["id": "g1", "name": "Sprinteri i prepone", "members": [.str(Demo.me), "demo_ivan", "demo_petra"]],
+            ["id": "g2", "name": "Skakači", "members": ["demo_luka", "demo_marko"]],
+        ])])
+        for var ses in s.all(Store.sessions) {
+            var items = ses["items"].list
+            for i in items.indices {
+                switch items[i].string("type") {
+                case "run":
+                    items[i]["per"] = [Demo.me: ["rest": "4:30"], "demo_petra": ["target": "1:12"],
+                                       "demo_ivan": ["distance": "300", "reps": "4", "target": "1:38", "rest": "5:00"]]
+                case "gym":
+                    items[i]["per"] = [Demo.me: ["kg": "105", "kgs": "105;105;94.5;94.5"],
+                                       "demo_ivan": ["sets": "5", "reps": "3", "kg": "122.5", "rpe": "8.5"]]
+                case "gps":
+                    items[i]["per"] = [Demo.me: ["km": "10", "pace": "4:55"]]
+                default: break
+                }
+            }
+            ses["items"] = .arr(items)
+            s.seedPut(Store.sessions, ses)
+        }
+        s.seedDone()
+    }
+}
+
+struct SheetsView: View {
+    @State private var now = "…"
+    var body: some View {
+        Text(now).font(.system(size: 20)).task { await Sheets.run { now = $0 } }
+    }
+}
+#endif
