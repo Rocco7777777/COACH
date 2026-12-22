@@ -1,0 +1,26 @@
+# The app from project.yml plus a test that touches it like a finger. Only the ios-dev build uses this project.
+include: project.yml
+targets:
+  COACHUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: COACH
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.coach.mojaaplikacija.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  COACH:
+    build:
+      targets:
+        COACH: all
+  COACHUITests:
+    build:
+      targets:
+        COACH: all
+        COACHUITests: [test]
+    test:
+      config: Debug
+      targets: [COACHUITests]

@@ -37,17 +37,50 @@ jobs:
       - name: Generate project
         working-directory: ios
         run: |
-          brew install xcodegen
-          xcodegen generate
+          # ready-made: seconds, while brew has to build it on an Intel Mac (5 min)
+          V=2.49.1
+          if curl -fsSL -o /tmp/xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/download/$V/xcodegen.zip" \
+            && echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  /tmp/xcodegen.zip" | shasum -a 256 -c -; then
+            unzip -q /tmp/xcodegen.zip -d /tmp
+            PATH="/tmp/xcodegen/bin:$PATH"
+          else
+            brew install xcodegen
+          fi
+          if [ "$GITHUB_REF" = "refs/heads/ios-dev" ]; then
+            xcodegen generate --spec project-ui.yml # the same app plus the touch test
+          else
+            xcodegen generate
+          fi
 
       - name: Build (simulator)
         working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild -project COACH.xcodeproj -scheme COACH -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 \
+          WHAT="-scheme COACH build"
+          if [ "$GITHUB_REF" = "refs/heads/ios-dev" ]; then WHAT="-scheme COACHUITests build-for-testing"; fi
+          xcodebuild -project COACH.xcodeproj -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO $WHAT > build.log 2>&1 \
             || { grep -E "error:|warning: .*will be an error" build.log | sort -u | head -80; tail -30 build.log; exit 1; }
           grep -c "warning:" build.log || true
+
+      - name: Touch test
+        # a finger on the body in the questionnaire (UITests), on a big new phone and on a small one with an older iOS
+        if: github.ref == 'refs/heads/ios-dev'
+        continue-on-error: true
+        working-directory: ios
+        run: |
+          mkdir -p shots
+          BIG=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro Max \(" | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          SMALL=$(xcrun simctl create "COACH SE" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation com.apple.CoreSimulator.SimRuntime.iOS-18-6 || true)
+          for D in $BIG $SMALL; do
+            xcrun simctl bootstatus "$D" -b || true
+            xcodebuild test-without-building -project COACH.xcodeproj -scheme COACHUITests -destination "id=$D" -derivedDataPath build \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 \
+              CODE_SIGNING_ALLOWED=NO > touch.log 2>&1 || true
+            grep -E "Test Case|error:|failed|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)" touch.log | sort -u | head -40 || tail -40 touch.log
+          done
+          xcrun simctl shutdown "$SMALL" || true
+          cp -R /tmp/coach-ui shots/ui || true
 
       - name: Screenshots (demo data)
         continue-on-error: true
@@ -57,14 +90,16 @@ jobs:
           # a 6.9" Pro Max gives 1320x2868, the size App Store Connect asks for
           DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro Max \(" | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
           [ -z "$DEV" ] && DEV=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
-          xcrun simctl boot "$DEV"
+          xcrun simctl boot "$DEV" || true # the touch test may have done it
           xcrun simctl bootstatus "$DEV" -b
           xcrun simctl status_bar "$DEV" override --time 9:41 --batteryLevel 100 --cellularBars 4 || true
           xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/COACH.app
           mkdir -p shots shots/dark shots/store
           if [ "$GITHUB_REF" = "refs/heads/ios-dev" ]; then
-            # every screen at small widths, with big letters and long names, as tall pictures (Core/Sheets.swift)
-            xcrun simctl launch "$DEV" com.coach.mojaaplikacija -shot sheets
+            # every screen at small widths, with big letters and long names, as tall pictures (Core/Sheets.swift);
+            # a line "Sheets: body,c-athlete" in the commit message draws only those
+            ONLY=$(git log -1 --pretty=%B | sed -n 's/^Sheets: *//p' | head -1)
+            xcrun simctl launch "$DEV" com.coach.mojaaplikacija -shot sheets -only "$ONLY"
             DOCS="$(xcrun simctl get_app_container "$DEV" com.coach.mojaaplikacija data)/Documents/sheets"
             for i in $(seq 1 240); do [ -f "$DOCS/done.txt" ] && break; sleep 5; done
             ls "$DOCS" | wc -l

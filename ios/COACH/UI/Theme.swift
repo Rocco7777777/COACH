@@ -36,6 +36,10 @@ enum C {
     /// Small grey surfaces: a place without a medal.
     static let chip = dyn(0xEDEFEE, 0x2A2F35)
     static let stone = dyn(0xD7DBD8, 0x343A40)
+    /// A morning without soreness in the coach's row of squares.
+    static let square = dyn(0xE3E5E2, 0x30363C)
+    /// The edge of the dark tile behind a small body.
+    static let bodyTile = dyn(0x171A1D, 0x101215)
     static let muted = dyn(0x6B7075, 0x9BA2A8)
     /// Faint marks: an empty tick, a chevron.
     static let faint = dyn(0xB9BEC2, 0x4A5157)

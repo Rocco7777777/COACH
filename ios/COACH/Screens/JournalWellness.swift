@@ -122,6 +122,8 @@ struct StepRow: View {
 /// Wraps chips onto as many lines as they need.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 6
+    /// Every line in the middle instead of from the left.
+    var center = false
 
     /// As wide as it likes, but never wider than the row: a long chip wraps its own text.
     private func size(_ v: LayoutSubview, _ width: CGFloat) -> CGSize {
@@ -129,26 +131,43 @@ struct FlowLayout: Layout {
         return s.width > width ? v.sizeThatFits(ProposedViewSize(width: width, height: nil)) : s
     }
 
+    /// Which views share a line: as many as fit, one at least.
+    private func lines(_ sizes: [CGSize], _ width: CGFloat) -> [Range<Int>] {
+        var out: [Range<Int>] = []
+        var first = 0, x: CGFloat = 0
+        for i in sizes.indices {
+            if i > first && x + sizes[i].width > width {
+                out.append(first..<i)
+                first = i
+                x = 0
+            }
+            x += sizes[i].width + spacing
+        }
+        if first < sizes.count { out.append(first..<sizes.count) }
+        return out
+    }
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 320
-        var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0
-        for v in subviews {
-            let s = size(v, width)
-            if x > 0 && x + s.width > width { x = 0; y += line + spacing; line = 0 }
-            x += s.width + spacing
-            line = max(line, s.height)
+        let sizes = subviews.map { size($0, width) }
+        var y: CGFloat = 0
+        for line in lines(sizes, width) {
+            y += (y > 0 ? spacing : 0) + (sizes[line].map { $0.height }.max() ?? 0)
         }
-        return CGSize(width: width, height: y + line)
+        return CGSize(width: width, height: y)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX, y = bounds.minY, line: CGFloat = 0
-        for v in subviews {
-            let s = size(v, bounds.width)
-            if x > bounds.minX && x + s.width > bounds.maxX { x = bounds.minX; y += line + spacing; line = 0 }
-            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
-            x += s.width + spacing
-            line = max(line, s.height)
+        let sizes = subviews.map { size($0, bounds.width) }
+        var y = bounds.minY
+        for line in lines(sizes, bounds.width) {
+            let width = sizes[line].reduce(CGFloat(line.count - 1) * spacing) { $0 + $1.width }
+            var x = center ? bounds.midX - width / 2 : bounds.minX
+            for i in line {
+                subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(sizes[i]))
+                x += sizes[i].width + spacing
+            }
+            y += (sizes[line].map { $0.height }.max() ?? 0) + spacing
         }
     }
 }
@@ -161,24 +180,21 @@ struct WellnessView: View {
     @ObservedObject var store = Store.shared
     @State private var answers: JSON = .object()
     @State private var loaded = false
+    /// The question that's being answered on the big body.
+    @State private var asked: Asked?
+    /// Its card, until it drops into place when the body closes.
+    @State private var dropping: String?
+
+    private struct Asked: Identifiable { let id: String }
 
     private var questions: [JSON] { Wellness.questionnaire(store)["questions"].list.filter { $0.isObject } }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("DOBRO JUTRO").font(C.display(22)).foregroundColor(C.ink).padding(.top, 6)
-                    Text(Fmt.niceRelative(date) + "  ·  par klikova i gotovo").font(C.text(13)).foregroundColor(C.muted)
-                    let qs = questions
-                    ForEach(Array(qs.enumerated()), id: \.offset) { i, q in
-                        if shown(qs, i) { question(q) }
-                    }
-                    PillButton(title: "Gotovo") { finish() }.padding(.top, 10)
-                }
-                .padding(16)
+            ScrollViewReader { page in
+                list
+                    .fullScreenCover(item: $asked) { q in big(q.id, page) }
             }
-            .scrollDismissesKeyboard(.interactively)
             .background(C.chalk)
             .navigationTitle("Jutarnji upitnik")
             .navigationBarTitleDisplayMode(.inline)
@@ -188,11 +204,34 @@ struct WellnessView: View {
         }
         .onAppear {
             if !loaded {
+                BodyArt.preload()
                 answers = Wellness.daily(store, Prefs.athleteId, date)["wellness"]
                 if !answers.isObject { answers = .object() }
                 loaded = true
+                applyShot()
             }
         }
+    }
+
+    private var list: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("DOBRO JUTRO").font(C.display(22)).foregroundColor(C.ink).padding(.top, 6)
+                Text(Fmt.niceRelative(date) + "  ·  par klikova i gotovo").font(C.text(13)).foregroundColor(C.muted)
+                let qs = questions
+                ForEach(Array(qs.enumerated()), id: \.offset) { i, q in
+                    if shown(qs, i) {
+                        let falling = dropping == q.string("id")
+                        question(q)
+                            .opacity(falling ? 0 : 1).offset(y: falling ? -8 : 0)
+                            .id("q-" + q.string("id"))
+                    }
+                }
+                PillButton(title: "Gotovo") { finish() }.padding(.top, 10)
+            }
+            .padding(16)
+        }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     /// A question marked "only if yes" shows only when the yes/no right before it is answered DA.
@@ -238,7 +277,7 @@ struct WellnessView: View {
                 let cur = answers.string(id)
                 HStack(spacing: 10) {
                     ForEach(["da", "ne"], id: \.self) { opt in
-                        Button { answers[id] = .str(opt) } label: {
+                        Button { answer(id, opt) } label: {
                             Text(opt.uppercased()).font(C.display(15)).foregroundColor(cur == opt ? C.onSel : C.ink)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .background(Capsule().fill(cur == opt ? C.sel : C.chalk))
@@ -248,6 +287,8 @@ struct WellnessView: View {
                     }
                 }
                 .padding(.top, 12)
+            case "multi" where BodyMap.asks(q) && BodyArt.shared != nil:
+                bodyCard(q)
             case "multi":
                 let opts = q["options"].list.map { $0.asString }
                 let on = Set(answers[id].list.map { $0.asString })
@@ -267,6 +308,109 @@ struct WellnessView: View {
                     .padding(.top, 10)
             }
         }
+    }
+
+    // MARK: "Što je upaljeno?" on the body
+
+    /// DA opens the body when the next question is answered on it, NE forgets what was marked.
+    private func answer(_ id: String, _ opt: String) {
+        answers[id] = .str(opt)
+        let qs = questions
+        for i in qs.indices.dropFirst() where qs[i - 1].string("id") == id && qs[i].bool("onlyIfYes") && BodyMap.asks(qs[i]) {
+            let place = qs[i].string("id")
+            if opt == "ne" { answers.remove(place) } else { ask(place) }
+            return
+        }
+    }
+
+    private func ask(_ id: String) {
+        if BodyArt.shared == nil { return }
+        hideKeyboard()
+        still { asked = Asked(id: id) }
+    }
+
+    /// Without the system's slide: the popup brings its own motion.
+    private func still(_ change: () -> Void) {
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t, change)
+    }
+
+    @ViewBuilder private func big(_ id: String, _ page: ScrollViewProxy) -> some View {
+        if let art = BodyArt.shared {
+            BodyPopup(art: art, sore: BodyMap.read(answers[id]), changed: { answers[id] = BodyMap.write($0) },
+                      closing: { drop(id, page) }, closed: { still { asked = nil } })
+                .seeThrough()
+        }
+    }
+
+    /// The body is closing: the card drops into place and comes into view.
+    private func drop(_ id: String, _ page: ScrollViewProxy) {
+        if UIAccessibility.isReduceMotionEnabled {
+            page.scrollTo("q-" + id)
+            return
+        }
+        dropping = id
+        DispatchQueue.main.async {
+            withAnimation(.easeOut(duration: 0.34)) {
+                dropping = nil
+                page.scrollTo("q-" + id)
+            }
+        }
+    }
+
+    /// What's marked on the body, small, with the names next to it; a tap opens the big one again.
+    @ViewBuilder private func bodyCard(_ q: JSON) -> some View {
+        let id = q.string("id")
+        let sore = BodyMap.read(answers[id])
+        let extra = BodyMap.extra(q["options"])
+        HStack(alignment: .top, spacing: 12) {
+            Button { ask(id) } label: { BodyTile(sore: sore, height: 118) }.buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 3) {
+                if sore.isEmpty {
+                    Text("Ništa nije označeno").font(C.bold(15)).foregroundColor(C.ink)
+                    Text("Stisni gdje te boli da trener zna.").font(C.text(13)).foregroundColor(C.muted)
+                } else {
+                    Text(BodyMap.names(sore)).font(C.bold(15)).foregroundColor(C.ink)
+                }
+                Spacer(minLength: 8)
+                Button { ask(id) } label: {
+                    Text(sore.isEmpty ? "Označi na tijelu" : "Uredi").font(C.bold(15)).foregroundColor(C.ink).multilineTextAlignment(.center)
+                        .padding(.horizontal, 16).padding(.vertical, 6).frame(minHeight: 42)
+                        .background(Capsule().stroke(C.stone, lineWidth: 1.2))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 12)
+        // the coach's own options that the body doesn't have ("Lakat")
+        if !extra.isEmpty {
+            FlowLayout(spacing: 6) {
+                ForEach(extra, id: \.self) { o in
+                    Chip(title: o, on: sore[o] != nil) {
+                        var next = sore
+                        next[o] = sore[o] == nil ? .both : nil
+                        answers[id] = BodyMap.write(next)
+                    }
+                }
+            }
+            .padding(.top, 14)
+        }
+    }
+
+    /// "body": the big body with two muscles marked (also with none and with many), "bodycard": the questionnaire after it.
+    private func applyShot() {
+        let marked: [String: JSON] = [
+            "body": ["Lijeva stražnja loža", "Listovi"], "bodycard": ["Lijeva stražnja loža", "Listovi"], "body-none": [],
+            "body-many": ["Ramena", "Desna podlaktica", "Trbuh", "Donja leđa", "Lijevi gluteus", "Desna prednja loža", "Lijeva Ahilova tetiva"],
+        ]
+        guard let s = Shot.name, let names = marked[s], let q = questions.first(where: { BodyMap.asks($0) }) else { return }
+        answers["q_sore"] = "da"
+        answers[q.string("id")] = names
+        if s != "bodycard" { DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { ask(q.string("id")) } }
     }
 
     private func finish() {

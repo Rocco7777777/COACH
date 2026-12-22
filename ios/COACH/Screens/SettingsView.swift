@@ -29,6 +29,7 @@ struct SettingsView: View {
     @State private var confirmDelete = false
     @State private var deleting = false
     @State private var alerts = Prefs.trainingAlerts
+    @State private var licence = false
 
     var body: some View {
         ScrollView {
@@ -37,6 +38,11 @@ struct SettingsView: View {
                 if !Prefs.isCoach { alertsCard }
                 themeCard
                 PrivacyLink().padding(.top, 4)
+                Button { licence = true } label: {
+                    Text("Licenca za crtež tijela").font(C.text(13)).foregroundColor(C.muted).underline()
+                        .frame(maxWidth: .infinity, minHeight: 32).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
                 Text(versionText)
                     .font(C.text(12)).foregroundColor(C.muted).frame(maxWidth: .infinity)
                 if let w = waiting {
@@ -58,6 +64,12 @@ struct SettingsView: View {
             Text(Prefs.isCoach
                  ? "Briše se tvoj račun. Ako u timu ima sportaša, tim i treninzi ostaju njima, ali ih više nitko neće moći mijenjati. Prazan tim briše se sa svim treninzima.\n\nOvo se ne može vratiti."
                  : "Brišu se tvoj račun, svi tvoji rezultati s treninga i natjecanja, stari rekordi, trčanja i dnevnik.\n\nOvo se ne može vratiti.")
+        }
+        // the body in the questionnaire is drawn from an MIT-licensed package; its text has to come with the app
+        .alert("Crtež tijela", isPresented: $licence) {
+            Button("Zatvori", role: .cancel) {}
+        } message: {
+            Text("js-rich-body-highlighter\n\n" + BodyArt.licence)
         }
         .alert("Nije sve poslano", isPresented: Binding(get: { nav.unsent > 0 }, set: { if !$0 { nav.unsent = 0 } })) {
             Button("Ostani prijavljen", role: .cancel) { nav.unsent = 0 }

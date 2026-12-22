@@ -17,6 +17,7 @@ struct AthleteDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 RedSection(athleteId: athleteId)
+                SoreCard(athleteId: athleteId)
                 tiles
                 attendance
                 CompSection(athleteId: athleteId, path: $path)
@@ -198,6 +199,58 @@ struct RedStrip: View {
             .lineLimit(1).minimumScaleFactor(0.6)
             .frame(maxWidth: .infinity, minHeight: 28)
             .background(RoundedRectangle(cornerRadius: 6).fill(bg))
+    }
+}
+
+/// UPALA DANAS: what hurts this morning on a small body, and every sore muscle's last 7 mornings. Nothing when nothing hurts.
+struct SoreCard: View {
+    @ObservedObject var store = Store.shared
+    let athleteId: String
+
+    var body: some View {
+        let rows = BodyMap.rows(store, athleteId, Date())
+        if !rows.isEmpty {
+            Card {
+                Label12("Upala danas")
+                HStack(alignment: .top, spacing: 12) {
+                    BodyTile(sore: marks(rows), height: C.narrow ? 118 : 158)
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(rows) { muscle($0) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.top, 12)
+                Text("Kvadratići su zadnjih 7 jutara, desno je danas.").font(C.text(12)).foregroundColor(C.muted).padding(.top, 10)
+            }
+        }
+    }
+
+    private func marks(_ rows: [BodyMap.Row]) -> Sore {
+        var on = Sore()
+        for r in rows { on[r.key] = r.side }
+        return on
+    }
+
+    private func muscle(_ r: BodyMap.Row) -> some View {
+        let name = BodyMap.label(r.key, r.side)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(name).font(C.bold(15)).foregroundColor(C.ink).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 3) {
+                ForEach(r.week.indices, id: \.self) { i in square(r.week[i], r.warn) }
+            }
+            .padding(.top, 4).padding(.bottom, 3)
+            Text(r.text).font(r.warn ? C.bold(13) : C.text(13)).foregroundColor(r.warn ? C.red : C.muted)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name + ", " + r.text)
+    }
+
+    /// Sore, not sore, or an empty box for a morning without the questionnaire.
+    private func square(_ sore: Bool?, _ warn: Bool) -> some View {
+        let box = RoundedRectangle(cornerRadius: 4)
+        let red: Color = warn ? C.alarm : C.coral
+        let fill: Color = sore == nil ? .clear : sore! ? red : C.square
+        return box.fill(fill).overlay(box.strokeBorder(sore == nil ? C.stone : .clear, lineWidth: 1)).frame(width: 14, height: 14)
     }
 }
 
@@ -869,6 +922,10 @@ struct QuestionnaireEditView: View {
                     })).input()
                 }
                 .padding(.top, 12)
+                if BodyMap.asks(item) {
+                    Text("Sportaš ovo bira dodirom na tijelu. Dopiši samo ono čega na tijelu nema, npr. Lakat.")
+                        .font(C.text(12)).foregroundColor(C.muted).padding(.top, 6)
+                }
             }
             if !red && i > 0 && qs[i - 1].string("type") == "yesno" {
                 let on = item.bool("onlyIfYes")

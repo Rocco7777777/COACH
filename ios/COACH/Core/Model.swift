@@ -14,6 +14,7 @@ import Foundation
 enum Model {
     static let vitamins = ["Vitamin D", "Vitamin C", "Magnezij", "Omega-3", "Multivitamin", "Cink", "Željezo", "B12"]
 
+    /// q_where is answered on the body (BodyMap); its options are what older versions still show as chips.
     static func defaultQuestionnaire() -> JSON {
         var whereQ = multi("q_where", "Što je upaljeno?", ["Listovi", "Stražnja loža", "Prednja loža", "Kukovi", "Prepone", "Leđa", "Stopala", "Ramena"])
         whereQ["onlyIfYes"] = true

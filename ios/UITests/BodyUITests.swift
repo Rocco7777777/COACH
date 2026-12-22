@@ -1,0 +1,107 @@
+import XCTest
+
+/// Real touches on the body in the morning questionnaire. Runs on the build machine for ios-dev (project-ui.yml), it is
+/// not a part of the app. The numbers are places on the picture of a body, 0 to 1 across and down.
+final class BodyUITests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() {
+        continueAfterFailure = false
+        app.launchArguments = ["-shot", "wellness"]
+        app.launch()
+    }
+
+    func testBody() {
+        let title = app.staticTexts["ŠTO JE UPALJENO?"]
+        tap("DA")
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "DA ne otvara tijelo")
+        XCTAssertTrue(app.buttons["ZATVORI"].exists)
+        sleep(2)
+        picture("1-otvoreno")
+
+        // the first tap lights both sides, the tapped healthy side goes off
+        spot("straga", 0.357, 0.596).tap()
+        marked("stražnja loža", 1)
+        spot("straga", 0.65, 0.599).tap()
+        marked("lijeva stražnja loža", 1)
+
+        // hold on the thigh, slide to the shin, let go there
+        spot("sprijeda", 0.297, 0.593).press(forDuration: 0.3, thenDragTo: spot("sprijeda", 0.27, 0.821))
+        marked("cjevanice", 2)
+        XCTAssertFalse(app.buttons["Makni prednja loža"].exists)
+        // let go next to the muscles: nothing is chosen, and a pull over the bodies doesn't close anything
+        spot("sprijeda", 0.503, 0.23).press(forDuration: 0.1, thenDragTo: spot("sprijeda", 0.5, 0.9))
+        spot("straga", 0.303, 0.767).press(forDuration: 0.1, thenDragTo: spot("straga", 0.5, 0.03))
+        marked("cjevanice", 2)
+        XCTAssertTrue(title.exists)
+        spot("sprijeda", 0.5, 0.03).tap()
+        marked("lijeva stražnja loža", 2)
+        sleep(1)
+        picture("2-oznaceno")
+
+        // ✕ on a name, the button, the card in the questionnaire
+        tap("Makni cjevanice")
+        tap("GOTOVO · 1")
+        gone(title)
+        XCTAssertTrue(app.staticTexts["Lijeva stražnja loža"].waitForExistence(timeout: 3))
+        sleep(1)
+        picture("3-kartica")
+
+        // again, closed with a pull on the title
+        tap("Uredi")
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        marked("lijeva stražnja loža", 1)
+        sleep(1)
+        let top = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 260)))
+        gone(title)
+
+        // NE forgets it, DA starts from nothing
+        tap("NE")
+        XCTAssertFalse(app.buttons["Uredi"].exists)
+        tap("DA")
+        tap("ZATVORI")
+        gone(title)
+        XCTAssertTrue(app.staticTexts["Ništa nije označeno"].waitForExistence(timeout: 3))
+
+        // the questionnaire is saved
+        app.swipeUp()
+        tap("GOTOVO")
+        gone(app.staticTexts["DOBRO JUTRO"])
+        sleep(1)
+        picture("4-spremljeno")
+    }
+
+    private func spot(_ view: String, _ x: Double, _ y: Double) -> XCUICoordinate {
+        let body = app.descendants(matching: .any).matching(identifier: "tijelo-" + view).firstMatch
+        XCTAssertTrue(body.waitForExistence(timeout: 5), "nema tijela " + view)
+        return body.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+    }
+
+    private func tap(_ label: String) {
+        let b = app.buttons[label].firstMatch
+        XCTAssertTrue(b.waitForExistence(timeout: 5), "nema gumba " + label)
+        b.tap()
+    }
+
+    /// The muscle has its name with a ✕, and the button says how many there are.
+    private func marked(_ name: String, _ count: Int) {
+        if !app.buttons["GOTOVO · \(count)"].waitForExistence(timeout: 3) || !app.buttons["Makni " + name].exists {
+            picture("greska")
+            XCTFail("nije označeno: \(name), \(count); gumbi: " + app.buttons.allElementsBoundByIndex.map { $0.label }.joined(separator: " | "))
+        }
+    }
+
+    private func gone(_ e: XCUIElement) {
+        let end = Date().addingTimeInterval(5)
+        while e.exists && Date() < end { usleep(100_000) }
+        XCTAssertFalse(e.exists, "još je tu: \(e)")
+    }
+
+    private func picture(_ name: String) {
+        let phone = Int(UIScreen.main.bounds.width)
+        let dir = URL(fileURLWithPath: "/tmp/coach-ui")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: dir.appendingPathComponent("\(phone)_\(name).png"))
+    }
+}

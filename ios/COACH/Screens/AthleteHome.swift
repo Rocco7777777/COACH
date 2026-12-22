@@ -82,7 +82,7 @@ struct AthleteHome: View {
         case "journal": tab = 1
         case "progress": tab = 2
         case "board", "podium": tab = 3
-        case "wellness": wellness = true
+        case "wellness", "body", "body-none", "body-many", "bodycard": wellness = true
         case "settings": path.append(Route.settings)
         case "session", "gym", "run":
             let mine = Groups.visible(store, Prefs.athleteId, store.all(Store.sessions))
