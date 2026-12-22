@@ -1,0 +1,24 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -retry-tests-on-failure -test-iterations 3 -project COACH.xcodeproj -scheme COACHUITests -destination id=2B8C0D0D-75E7-4E07-8354-39B11BA58DB6 -derivedDataPath build -test-timeouts-enabled YES -default-test-execution-time-allowance 1200 -maximum-test-execution-time-allowance 1200
+
+Retrying tests on failure. Running tests repeatedly up to 3 times.
+
+2026-12-22 23:44:50.399049+0000 COACHUITests-Runner[13592:41630] [Default] Running tests...
+2026-12-22 23:46:01.276452+0000 COACHUITests-Runner[13592:41630] [Default] Failed to initialize for UI testing: Error Domain=com.apple.dt.XCTest.XCTFuture Code=1000 "Timed out while loading Accessibility." UserInfo={NSLocalizedDescription=Timed out while loading Accessibility.}
+
+
+*** If you believe this error represents a bug, please attach the result bundle at /Users/runner/work/COACH/COACH/ios/build/Logs/Test/Test-COACHUITests-2026.12.22_23-42-18-+0000.xcresult
+
+2026-12-22 23:48:45.467 xcodebuild[7781:26760] [MT] IDETestOperationsObserverDebug: 349.122 elapsed -- Testing started completed.
+2026-12-22 23:48:45.467 xcodebuild[7781:26760] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-22 23:48:45.467 xcodebuild[7781:26760] [MT] IDETestOperationsObserverDebug: 349.122 sec, +349.122 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/COACH/COACH/ios/build/Logs/Test/Test-COACHUITests-2026.12.22_23-42-18-+0000.xcresult
+
+Testing failed:
+	COACHUITests-Runner (13592) encountered an error (The test runner failed to initialize for UI testing. (Underlying Error: Timed out while loading Accessibility.))
+
+** TEST EXECUTE FAILED **
+
+Testing started
