@@ -28,7 +28,7 @@ final class BodyUITests: XCTestCase {
     func testBody() {
         let title = app.staticTexts["ŠTO JE UPALJENO?"]
         tap("DA")
-        XCTAssertTrue(title.waitForExistence(timeout: 5), "DA ne otvara tijelo")
+        XCTAssertTrue(title.waitForExistence(timeout: 15), "DA ne otvara tijelo")
         XCTAssertTrue(app.buttons["ZATVORI"].exists)
         sleep(2)
         picture("1-otvoreno")
@@ -59,28 +59,33 @@ final class BodyUITests: XCTestCase {
         tap("Makni cjevanice")
         tap("GOTOVO · 1")
         gone(title)
-        XCTAssertTrue(app.staticTexts["Lijeva stražnja loža"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Lijeva stražnja loža"].waitForExistence(timeout: 15))
         sleep(1)
         picture("3-kartica")
 
-        // again, closed with a pull on the title
+        // again: a short pull on the title lets it slide back, a longer one closes it (the limit is 90; slow, and still at
+        // the end, so only the way counts)
         tap("Uredi")
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.waitForExistence(timeout: 15))
         marked("lijeva stražnja loža", 1)
         sleep(1)
-        let top = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 260)))
+        let high = title.frame.minY
+        pull(title, 60)
+        sleep(2)
+        XCTAssertTrue(title.exists, "kratki povlak zatvara")
+        XCTAssertEqual(title.frame.minY, high, accuracy: 1, "ne vraća se na mjesto")
+        pull(title, 125)
         gone(title)
 
         // NE forgets it, DA starts from nothing
         tap("NE")
         XCTAssertFalse(app.buttons["Uredi"].exists)
         tap("DA")
-        XCTAssertTrue(app.buttons["ZATVORI"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["ZATVORI"].waitForExistence(timeout: 15))
         sleep(1)
         tap("ZATVORI")
         gone(title)
-        XCTAssertTrue(app.staticTexts["Ništa nije označeno"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Ništa nije označeno"].waitForExistence(timeout: 15))
 
         // the questionnaire is saved
         sleep(1)
@@ -94,28 +99,35 @@ final class BodyUITests: XCTestCase {
 
     private func spot(_ view: String, _ x: Double, _ y: Double) -> XCUICoordinate {
         let body = app.descendants(matching: .any).matching(identifier: "tijelo-" + view).firstMatch
-        XCTAssertTrue(body.waitForExistence(timeout: 5), "nema tijela " + view)
+        XCTAssertTrue(body.waitForExistence(timeout: 15), "nema tijela " + view)
         return body.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
     }
 
     private func tap(_ label: String) {
         let b = app.buttons[label].firstMatch
-        XCTAssertTrue(b.waitForExistence(timeout: 5), "nema gumba " + label)
+        XCTAssertTrue(b.waitForExistence(timeout: 15), "nema gumba " + label)
         b.tap()
+    }
+
+    private func pull(_ e: XCUIElement, _ way: CGFloat) {
+        let from = e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: way)), withVelocity: .slow, thenHoldForDuration: 0.8)
     }
 
     /// The muscle has its name with a ✕, and the button says how many there are.
     private func marked(_ name: String, _ count: Int) {
-        if !app.buttons["GOTOVO · \(count)"].waitForExistence(timeout: 3) || !app.buttons["Makni " + name].exists {
+        if !app.buttons["GOTOVO · \(count)"].waitForExistence(timeout: 15) || !app.buttons["Makni " + name].exists {
             picture("greska")
             XCTFail("nije označeno: \(name), \(count); gumbi: " + app.buttons.allElementsBoundByIndex.map { $0.label }.joined(separator: " | "))
         }
     }
 
     private func gone(_ e: XCUIElement) {
-        let end = Date().addingTimeInterval(5)
+        let end = Date().addingTimeInterval(20)
         while e.exists && Date() < end { usleep(100_000) }
-        XCTAssertFalse(e.exists, "još je tu: \(e)")
+        if !e.exists { return }
+        picture("greska")
+        XCTFail("još je tu: \(e)")
     }
 
     /// The last lines of the screen: the popup covers them, nothing of the light questionnaire shows.

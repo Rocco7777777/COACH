@@ -15,7 +15,9 @@ struct BodyPopup: View {
     @StateObject private var stage: BodyStage
     @State private var open = false
     @State private var leaving = false
+    /// How far down the title is pulled, while the finger holds it.
     @State private var pull: CGFloat = 0
+    @GestureState private var pulling = false
     /// The name just added, to be scrolled into view.
     @State private var fresh: String?
     @State private var bubble: Bubble?
@@ -111,15 +113,15 @@ struct BodyPopup: View {
         }
         .padding(.leading, 18).padding(.trailing, 10).padding(.top, 10).padding(.bottom, 2)
         .contentShape(Rectangle())
-        .gesture(DragGesture()
+        // measured on the screen: the title itself moves with the finger
+        .gesture(DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            .updating($pulling) { _, held, _ in held = true }
             .onChanged { pull = max(0, $0.translation.height) }
-            .onEnded { v in
-                if v.translation.height > 90 || v.predictedEndTranslation.height > 240 {
-                    dismiss()
-                } else {
-                    withAnimation(.easeOut(duration: 0.2)) { pull = 0 }
-                }
-            })
+            .onEnded { if $0.translation.height > 90 || $0.predictedEndTranslation.height > 240 { dismiss() } })
+        .onChange(of: pulling) { still in
+            // let go too soon, or a call took the finger away: it slides back up
+            if !still && !leaving { withAnimation(.easeOut(duration: 0.2)) { pull = 0 } }
+        }
     }
 
     private var hint: String {
