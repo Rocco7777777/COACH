@@ -65,7 +65,7 @@ jobs:
             # every screen at small widths, with big letters and long names, as tall pictures (Core/Sheets.swift)
             xcrun simctl launch "$DEV" com.coach.mojaaplikacija -shot sheets
             DOCS="$(xcrun simctl get_app_container "$DEV" com.coach.mojaaplikacija data)/Documents/sheets"
-            for i in $(seq 1 90); do [ -f "$DOCS/done.txt" ] && break; sleep 5; done
+            for i in $(seq 1 130); do [ -f "$DOCS/done.txt" ] && break; sleep 5; done
             ls "$DOCS" | wc -l
             cp -R "$DOCS" shots/sheets || true
           fi
