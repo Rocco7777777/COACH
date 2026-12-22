@@ -26,61 +26,20 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Xcode
-        run: |
-          ls /Applications | grep Xcode
-          # App Store Connect only accepts builds made with the iOS 26 SDK (Xcode 26) or later
-          XC=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
-          sudo xcode-select -s "$XC"
-          xcodebuild -version
-          xcrun simctl list runtimes | grep -i ios || true
+        run: bash ios/ci/xcode.sh
 
       - name: Generate project
         working-directory: ios
-        run: |
-          # ready-made: seconds, while brew has to build it on an Intel Mac (5 min)
-          V=2.49.1
-          if curl -fsSL -o /tmp/xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/download/$V/xcodegen.zip" \
-            && echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  /tmp/xcodegen.zip" | shasum -a 256 -c -; then
-            unzip -q /tmp/xcodegen.zip -d /tmp
-            PATH="/tmp/xcodegen/bin:$PATH"
-          else
-            brew install xcodegen
-          fi
-          if [ "$GITHUB_REF" = "refs/heads/ios-dev" ]; then
-            xcodegen generate --spec project-ui.yml # the same app plus the touch test
-          else
-            xcodegen generate
-          fi
+        run: bash ci/project.sh project.yml
 
       - name: Build (simulator)
         working-directory: ios
         run: |
           set -o pipefail
-          WHAT="-scheme COACH build"
-          if [ "$GITHUB_REF" = "refs/heads/ios-dev" ]; then WHAT="-scheme COACHUITests build-for-testing"; fi
-          xcodebuild -project COACH.xcodeproj -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO $WHAT > build.log 2>&1 \
+          xcodebuild -project COACH.xcodeproj -scheme COACH -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 \
             || { grep -E "error:|warning: .*will be an error" build.log | sort -u | head -80; tail -30 build.log; exit 1; }
           grep -c "warning:" build.log || true
-
-      - name: Touch test
-        # a finger on the body in the questionnaire (UITests), on a big new phone and on a small one with an older iOS
-        if: github.ref == 'refs/heads/ios-dev'
-        continue-on-error: true
-        working-directory: ios
-        run: |
-          mkdir -p shots
-          BIG=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro Max \(" | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
-          SMALL=$(xcrun simctl create "COACH SE" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation com.apple.CoreSimulator.SimRuntime.iOS-18-6 || true)
-          for D in $BIG $SMALL; do
-            xcrun simctl bootstatus "$D" -b || true
-            xcodebuild test-without-building -project COACH.xcodeproj -scheme COACHUITests -destination "id=$D" -derivedDataPath build \
-              -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 \
-              CODE_SIGNING_ALLOWED=NO > touch.log 2>&1 || true
-            grep -E "Test Case|error:|failed|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)" touch.log | sort -u | head -40 || tail -40 touch.log
-          done
-          xcrun simctl shutdown "$SMALL" || true
-          cp -R /tmp/coach-ui shots/ui || true
 
       - name: Screenshots (demo data)
         continue-on-error: true
@@ -90,7 +49,7 @@ jobs:
           # a 6.9" Pro Max gives 1320x2868, the size App Store Connect asks for
           DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro Max \(" | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
           [ -z "$DEV" ] && DEV=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
-          xcrun simctl boot "$DEV" || true # the touch test may have done it
+          xcrun simctl boot "$DEV"
           xcrun simctl bootstatus "$DEV" -b
           xcrun simctl status_bar "$DEV" override --time 9:41 --batteryLevel 100 --cellularBars 4 || true
           xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/COACH.app
@@ -160,3 +119,54 @@ jobs:
           tail -15 export.log
           ls -la build/export || true
           if [ -f no_app ]; then echo "::warning::Signed for the App Store. Upload skipped: create the app in App Store Connect first."; fi
+
+  touch:
+    # a finger on the body in the questionnaire (UITests), on a big new phone and on a small one with an older iOS
+    if: github.ref == 'refs/heads/ios-dev'
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode
+        run: bash ios/ci/xcode.sh
+
+      - name: Generate project
+        working-directory: ios
+        run: bash ci/project.sh project-ui.yml # the same app plus the test
+
+      - name: Build
+        working-directory: ios
+        run: |
+          xcodebuild -project COACH.xcodeproj -scheme COACHUITests -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build-for-testing > build.log 2>&1 \
+            || { grep -E "error:" build.log | sort -u | head -80; tail -30 build.log; exit 1; }
+
+      - name: Touch
+        working-directory: ios
+        run: |
+          mkdir -p touch
+          BIG=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro Max \(" | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          SMALL=$(xcrun simctl create "COACH SE" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation com.apple.CoreSimulator.SimRuntime.iOS-18-6)
+          BAD=0
+          for D in $BIG $SMALL; do
+            xcrun simctl bootstatus "$D" -b
+            xcodebuild test-without-building -project COACH.xcodeproj -scheme COACHUITests -destination "id=$D" -derivedDataPath build \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 \
+              CODE_SIGNING_ALLOWED=NO > "touch/$D.log" 2>&1 || BAD=1
+            grep -E "COACH:|Test Case|error:|failed|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)" "touch/$D.log" | sort -u | head -40 || tail -40 "touch/$D.log"
+          done
+          cp /tmp/coach-ui/* touch/ || true
+          exit $BAD
+
+      - name: Publish the pictures to branch ios-touch
+        if: always()
+        working-directory: ios
+        run: |
+          [ -d touch ] || exit 0
+          cd touch
+          git init -q -b ios-touch
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "touch test ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-touch

@@ -7,8 +7,22 @@ final class BodyUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        Self.dontWaitForStillness()
         app.launchArguments = ["-shot", "wellness"]
         app.launch()
+        sleep(3)
+    }
+
+    /// XCTest waits for a still screen before every touch, up to a minute each time, and this body never stands still.
+    private static func dontWaitForStillness() {
+        guard let process: AnyClass = NSClassFromString("XCUIApplicationProcess") else { return print("COACH: nema XCUIApplicationProcess") }
+        let one: @convention(block) (AnyObject, Bool) -> Void = { _, _ in }
+        let two: @convention(block) (AnyObject, Bool, Bool) -> Void = { _, _, _ in }
+        for (name, nothing) in [("waitForQuiescenceIncludingAnimationsIdle:", one as Any), ("waitForQuiescenceIncludingAnimationsIdle:isPreEvent:", two as Any)] {
+            guard let m = class_getInstanceMethod(process, NSSelectorFromString(name)) else { continue }
+            method_setImplementation(m, imp_implementationWithBlock(nothing))
+            print("COACH: bez čekanja, " + name)
+        }
     }
 
     func testBody() {
@@ -60,12 +74,16 @@ final class BodyUITests: XCTestCase {
         tap("NE")
         XCTAssertFalse(app.buttons["Uredi"].exists)
         tap("DA")
+        XCTAssertTrue(app.buttons["ZATVORI"].waitForExistence(timeout: 5))
+        sleep(1)
         tap("ZATVORI")
         gone(title)
         XCTAssertTrue(app.staticTexts["Ništa nije označeno"].waitForExistence(timeout: 3))
 
         // the questionnaire is saved
+        sleep(1)
         app.swipeUp()
+        sleep(1)
         tap("GOTOVO")
         gone(app.staticTexts["DOBRO JUTRO"])
         sleep(1)
