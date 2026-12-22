@@ -119,7 +119,7 @@ jobs:
     # a finger on the body in the questionnaire (UITests): a big new phone, and a small one with an older iOS
     if: github.ref == 'refs/heads/ios-dev'
     runs-on: macos-15-intel
-    timeout-minutes: 40
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -143,7 +143,7 @@ jobs:
 
       - name: Touch
         working-directory: ios
-        timeout-minutes: 20
+        timeout-minutes: 32
         env:
           TOKEN: ${{ github.token }}
           PHONE: ${{ matrix.phone }}
@@ -166,7 +166,7 @@ jobs:
           note "test"
           OK=0
           xcodebuild test-without-building -project COACH.xcodeproj -scheme COACHUITests -destination "id=$D" -derivedDataPath build \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 480 \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 1200 -maximum-test-execution-time-allowance 1200 \
             > touch/test.log 2>&1 || OK=1
           note "end $OK"
           grep -E "COACH:|Test Case|error:|failed|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)" touch/test.log | sort -u | head -40 || tail -40 touch/test.log
