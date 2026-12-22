@@ -118,7 +118,7 @@ struct HeaderTitle: View {
     var body: some View {
         HStack(spacing: 8) {
             TrackLogo(size: 18)
-            Text("COACH").font(C.display(19)).foregroundColor(.white)
+            Text("COACH").font(.custom("ArchivoBlack-Regular", fixedSize: 19)).foregroundColor(.white).lineLimit(1).fixedSize()
             if Prefs.demoMode && !Shot.store {
                 Tag(text: "DEMO", fg: C.night, bg: C.coral)
             } else if Prefs.isCoach {

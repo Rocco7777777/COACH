@@ -50,7 +50,7 @@ enum Sheets {
 
     private static func draw(_ name: String, _ look: Look, _ scene: UIWindowScene, _ dir: URL) async {
         let w = UIWindow(windowScene: scene)
-        w.frame = CGRect(x: 0, y: 0, width: look.width, height: ["c-athlete", "c-copy", "c-loggym", "c-comps"].contains(name) ? 3400 : 2200)
+        w.frame = CGRect(x: 0, y: 0, width: look.width, height: name == "c-athlete" ? 2800 : 2200)
         w.windowLevel = .normal + 1
         if #available(iOS 17.0, *) { w.traitOverrides.preferredContentSizeCategory = look.big ? .extraExtraExtraLarge : .large }
         C.width = look.width
