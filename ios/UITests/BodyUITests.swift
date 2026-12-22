@@ -32,6 +32,8 @@ final class BodyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["ZATVORI"].exists)
         sleep(2)
         picture("1-otvoreno")
+        print(app.debugDescription)
+        XCTAssertTrue(darkAtTheBottom(), "ispod tijela se vidi upitnik")
 
         // the first tap lights both sides, the tapped healthy side goes off
         spot("straga", 0.357, 0.596).tap()
@@ -116,8 +118,19 @@ final class BodyUITests: XCTestCase {
         XCTAssertFalse(e.exists, "još je tu: \(e)")
     }
 
+    /// The last lines of the screen: the popup covers them, nothing of the light questionnaire shows.
+    private func darkAtTheBottom() -> Bool {
+        guard let all = XCUIScreen.main.screenshot().image.cgImage,
+              let end = all.cropping(to: CGRect(x: 0, y: all.height - 3, width: all.width, height: 3)) else { return false }
+        var dot = [UInt8](repeating: 255, count: 4)
+        let c = CGContext(data: &dot, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        c?.draw(end, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return dot[0] < 60 && dot[1] < 60 && dot[2] < 60
+    }
+
     private func picture(_ name: String) {
-        let phone = Int(UIScreen.main.bounds.width)
+        let phone = Int(app.windows.firstMatch.frame.width)
         let dir = URL(fileURLWithPath: "/tmp/coach-ui")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: dir.appendingPathComponent("\(phone)_\(name).png"))

@@ -23,6 +23,9 @@ struct BodyPopup: View {
     /// The finger is down and nothing is chosen yet.
     @State private var aiming = false
     @GestureState private var down = false
+    /// The page over the questionnaire may end a few points above the bottom of the screen (iPhone 17 Pro Max with
+    /// iOS 26.2), so the dark is drawn this much past its edges.
+    private static let past: CGFloat = 60
     private let calm = UIAccessibility.isReduceMotionEnabled
     private let spoken = UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
 
@@ -39,11 +42,12 @@ struct BodyPopup: View {
             let fit = Fit(g.size, bottom: g.safeAreaInsets.bottom)
             ZStack(alignment: .bottom) {
                 Color(hex: 0x050608).opacity(open ? 0.66 : 0)
+                    .padding(-Self.past)
                     .animation(calm ? nil : .easeOut(duration: 0.28), value: open)
                     .onTapGesture { dismiss() }
                     .accessibilityHidden(true)
                 sheet(fit)
-                    .offset(y: open ? pull : fit.height)
+                    .offset(y: open ? pull : fit.height + Self.past)
                     .animation(calm ? nil : .timingCurve(0.2, 0.85, 0.25, 1, duration: open ? 0.4 : 0.3), value: open)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
@@ -88,6 +92,7 @@ struct BodyPopup: View {
         }
         .frame(width: fit.width, height: fit.height)
         .background(Night())
+        .background(alignment: .bottom) { Night.floor.frame(height: Self.past).offset(y: Self.past) }
     }
 
     private var head: some View {
@@ -398,11 +403,14 @@ private struct BubbleShape: Shape {
 
 /// The dark room behind the bodies, with a soft light in the middle.
 private struct Night: View {
+    /// The colour it ends with at the bottom.
+    static let floor = Color(hex: 0x0F1214)
+
     var body: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
         Canvas { c, s in
             let wall = Gradient(stops: [.init(color: Color(hex: 0x1B1F23), location: 0), .init(color: Color(hex: 0x131619), location: 0.58),
-                                        .init(color: Color(hex: 0x0F1214), location: 1)])
+                                        .init(color: Self.floor, location: 1)])
             let light = Gradient(stops: [.init(color: Color(hex: 0x748694).opacity(0.36), location: 0), .init(color: Color(hex: 0x3C464E).opacity(0.13), location: 0.62),
                                          .init(color: Color(hex: 0x3C464E).opacity(0), location: 1)])
             c.fill(Path(CGRect(origin: .zero, size: s)), with: .linearGradient(wall, startPoint: .zero, endPoint: CGPoint(x: 0, y: s.height)))
