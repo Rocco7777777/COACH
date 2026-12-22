@@ -70,9 +70,12 @@ enum Sheets {
         w.isHidden = false
         // the forms that open by themselves wait 0.9 s first
         let late = ["c-copy", "c-pick", "podium", "wellness", "bodycard", "c-result", "c-discipline"].contains(name)
-        // the body opens after the questionnaire, then it rises and a red light runs down it
-        let body = name.hasPrefix("body-") || name == "body"
-        try? await Task.sleep(nanoseconds: body ? 4_200_000_000 : late ? 2_600_000_000 : 1_100_000_000)
+        // the body opens after the questionnaire (on a slow build machine much later), then it rises and a red light runs down it
+        let popup = ["body", "body-none", "body-many"].contains(name)
+        for _ in 0..<80 where popup && vc.presentedViewController?.presentedViewController == nil {
+            try? await Task.sleep(nanoseconds: 250_000_000)
+        }
+        try? await Task.sleep(nanoseconds: popup ? 3_300_000_000 : name == "body-steps" ? 4_200_000_000 : late ? 2_600_000_000 : 1_100_000_000)
         let f = UIGraphicsImageRendererFormat()
         f.scale = 2
         f.opaque = true
