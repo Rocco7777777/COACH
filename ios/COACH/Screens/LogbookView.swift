@@ -208,7 +208,7 @@ struct LogbookView: View {
     /// the boxes, and the coach's own numbers for them on a full line under both. On a small screen or with large
     /// letters the small line gets its own line too, and with wide boxes (a time) also the name.
     @ViewBuilder
-    private func row<B: View>(_ name: String, _ strip: Text, _ own: String, wide: Bool, @ViewBuilder boxes: () -> B) -> some View {
+    private func row<B: View>(_ name: String, _ strip: Text, _ own: String, wide: Bool, logged: Bool = true, @ViewBuilder boxes: () -> B) -> some View {
         let nm = Text(Fmt.shortName(name)).font(C.bold(14)).foregroundColor(C.ink)
         let small = strip.font(C.bold(11))
         let mine = Text(Fmt.glue(own)).font(C.bold(12)).foregroundColor(C.own)
@@ -231,10 +231,15 @@ struct LogbookView: View {
             } else {
                 HStack(spacing: 6) {
                     // a long name gets smaller letters: broken over two lines it was cut in the middle of a word
-                    nm.lineLimit(1).minimumScaleFactor(0.65).frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 1) {
+                        nm.lineLimit(1).minimumScaleFactor(0.65)
+                        // only dashes yet: short enough to stay under the name
+                        if !logged { small.lineLimit(1) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     boxes()
                 }
-                small
+                if logged { small }
                 if !own.isEmpty { mine }
             }
         }
@@ -338,7 +343,8 @@ struct LogbookView: View {
         }
         let kg = shown("kg"), reps = shown("reps")
         let done = e.bool("done")
-        return row(name, line(d, it, n, k), Model.ownText(it, id), wide: false) {
+        let logged: Bool = en.contains(where: { $0.bool("done") })
+        return row(name, line(d, it, n, k), Model.ownText(it, id), wide: false, logged: logged) {
             TextField("kg", text: Binding(get: { Fmt.comma(kg) }, set: { v in
                 edit(id, name, itemId, k) { c in
                     if untouched { prefill(&c, kg, reps) }
