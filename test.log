@@ -1,0 +1,518 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -retry-tests-on-failure -test-iterations 3 -project COACH.xcodeproj -scheme COACHUITests -destination id=65F2734E-F540-4CD5-A8F9-9A3094228942 -derivedDataPath build -test-timeouts-enabled YES -default-test-execution-time-allowance 1200 -maximum-test-execution-time-allowance 1200
+
+Retrying tests on failure. Running tests repeatedly up to 3 times.
+
+2026-12-22 23:43:33.940060+0000 COACHUITests-Runner[11001:36929] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-22 23:44:05.073.
+Test Suite 'COACHUITests.xctest' started at 2026-12-22 23:44:05.083.
+Test Suite 'BodyUITests' started at 2026-12-22 23:44:05.091.
+Test Case '-[COACHUITests.BodyUITests testBody]' started (Iteration 1 of 3).
+    t =     0.00s Start Test at 2026-12-22 23:44:05.097
+    t =     0.54s Set Up
+COACH: bez čekanja, waitForQuiescenceIncludingAnimationsIdle:isPreEvent:
+    t =     0.55s     Open com.coach.mojaaplikacija
+    t =     0.55s         Launch com.coach.mojaaplikacija
+    t =     6.26s             Setting up automation session
+    t =    11.19s     Waiting 60.0s for "DA" Button to exist
+    t =    12.22s         Checking `Expect predicate `existsNoRetry == 1` for object "DA" Button`
+    t =    12.22s             Checking existence of `"DA" Button`
+    t =    36.68s Waiting 15.0s for "DA" Button to exist
+    t =    37.70s     Checking `Expect predicate `existsNoRetry == 1` for object "DA" Button`
+    t =    37.70s         Checking existence of `"DA" Button`
+    t =    39.68s Tap "DA" Button
+    t =    39.68s     Find the "DA" Button
+    t =    43.12s     Check for interrupting elements affecting "DA" Button
+    t =    43.65s     Synthesize event
+    t =    44.19s Waiting 40.0s for "ŠTO JE UPALJENO?" StaticText to exist
+    t =    45.20s     Checking `Expect predicate `existsNoRetry == 1` for object "ŠTO JE UPALJENO?" StaticText`
+    t =    45.20s         Checking existence of `"ŠTO JE UPALJENO?" StaticText`
+    t =    46.10s Checking existence of `"ZATVORI" Button`
+    t =    50.99s Find the Window (First Match)
+    t =    51.75s Requesting snapshot of accessibility hierarchy for app with pid 11649
+    t =    56.08s Requesting snapshot of accessibility hierarchy for app with pid 11649
+Attributes: Application, 0x10ce1e7b0, pid: 11649, label: 'COACH'
+Element subtree:
+ →Application, 0x10ce1e7b0, pid: 11649, label: 'COACH'
+    Window (Main), 0x10ce1bf40, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x10ce26330, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x10ce26450, {{20.0, 62.0}, {400.0, 869.1}}
+          Other, 0x10ce261e0, {{-380.0, -807.1}, {1200.0, 2607.3}}
+          Other, 0x10ce245b0, {{20.0, 62.0}, {400.0, 869.1}}
+            Other, 0x10ce26570, {{20.0, 62.0}, {400.0, 869.1}}
+              Other, 0x10ce26690, {{20.0, 62.0}, {400.0, 869.1}}
+                NavigationBar, 0x10ce267b0, {{20.0, 113.2}, {400.0, 40.0}}, identifier: '_TtGC7SwiftUI29PresentationHosting'
+                  Other, 0x10ce268d0, {{38.2, 119.0}, {85.8, 28.5}}, label: 'SPORTAŠ ⇄'
+                    Other, 0x10ce269f0, {{38.2, 119.0}, {85.8, 28.5}}
+                      Button, 0x10ce26b10, {{38.2, 119.0}, {85.8, 28.5}}, label: 'SPORTAŠ ⇄'
+                  Other, 0x10ce26e40, {{144.5, 123.2}, {151.2, 20.3}}
+                    Other, 0x10ce26f60, {{144.5, 123.2}, {151.2, 20.3}}
+                      StaticText, 0x10ce27080, {{168.2, 123.8}, {68.5, 19.1}}, label: 'COACH'
+                      StaticText, 0x10ce271a0, {{253.0, 126.8}, {33.6, 13.0}}, label: 'DEMO'
+                  Other, 0x10ce272c0, {{370.6, 117.8}, {31.2, 31.2}}, identifier: 'gearshape.fill', label: 'Postavke'
+                    Other, 0x10ce273e0, {{370.6, 117.8}, {31.2, 31.2}}
+                      Button, 0x10ce27500, {{370.6, 117.8}, {31.2, 31.2}}, identifier: 'gearshape.fill', label: 'Postavke'
+                Other, 0x10ce27620, {{20.0, 62.0}, {400.0, 869.1}}
+                  Other, 0x10ce27740, {{20.0, 62.0}, {400.0, 869.1}}
+                    Other, 0x10ce27860, {{20.0, 62.0}, {400.0, 869.1}}
+                      Other, 0x10ce27980, {{20.0, 62.0}, {400.0, 869.1}}
+                        ScrollView, 0x10ce27aa0, {{20.0, 62.0}, {400.0, 165.8}}
+                          Other, 0x10ce27bc0, {{-447.3, 62.0}, {1607.3, 165.8}}
+                            Button, 0x10ce27ce0, {{-436.8, 161.8}, {40.9, 57.3}}, label: 'UTO, 8'
+                              StaticText, 0x10ce27e00, {{-426.5, 171.1}, {20.3, 10.9}}, label: 'UTO'
+                              StaticText, 0x10ce27f20, {{-422.0, 184.7}, {11.2, 17.9}}, label: '8'
+                            Button, 0x10ce28040, {{-391.4, 161.8}, {40.9, 57.3}}, label: 'SRI, 9'
+                              StaticText, 0x10ce28160, {{-378.8, 171.1}, {15.8, 10.9}}, label: 'SRI'
+                              StaticText, 0x10ce28280, {{-376.5, 184.7}, {11.2, 17.9}}, label: '9'
+                            Button, 0x10ce283a0, {{-345.9, 161.8}, {40.9, 57.3}}, label: 'ČET, 10'
+                              StaticText, 0x10ce284c0, {{-334.8, 171.1}, {18.8, 10.9}}, label: 'ČET'
+                              StaticText, 0x10ce285e0, {{-336.5, 184.7}, {22.1, 17.9}}, label: '10'
+                            Button, 0x10ce28700, {{-300.5, 161.8}, {40.9, 57.3}}, label: 'PET, 11'
+                              StaticText, 0x10ce28820, {{-289.1, 171.1}, {18.2, 10.9}}, label: 'PET'
+                              StaticText, 0x10ce28940, {{-291.1, 184.7}, {22.1, 17.9}}, label: '11'
+                            Button, 0x10ce28a60, {{-255.0, 161.8}, {40.9, 57.3}}, label: 'SUB, 12'
+                              StaticText, 0x10ce28b80, {{-244.4, 171.1}, {19.7, 10.9}}, label: 'SUB'
+                              StaticText, 0x10ce28ca0, {{-245.6, 184.7}, {22.1, 17.9}}, label: '12'
+                            Button, 0x10ce28dc0, {{-209.5, 161.8}, {40.9, 57.3}}, label: 'NED, 13'
+                              StaticText, 0x10ce28ee0, {{-199.1, 171.1}, {20.0, 10.9}}, label: 'NED'
+                              StaticText, 0x10ce29000, {{-200.2, 184.7}, {22.1, 17.9}}, label: '13'
+                            Button, 0x10ce29120, {{-164.1, 161.8}, {40.9, 57.3}}, label: 'PON, 14'
+                              StaticText, 0x10ce29240, {{-153.9, 171.1}, {20.6, 10.9}}, label: 'PON'
+                              StaticText, 0x10ce29360, {{-154.7, 184.7}, {22.1, 17.9}}, label: '14'
+                            Button, 0x10ce29520, {{-118.6, 161.8}, {40.9, 57.3}}, label: 'UTO, 15'
+                              StaticText, 0x10ce29640, {{-108.3, 171.1}, {20.3, 10.9}}, label: 'UTO'
+                              StaticText, 0x10ce29760, {{-109.2, 184.7}, {22.1, 17.9}}, label: '15'
+                            Button, 0x10ce29880, {{-73.2, 161.8}, {40.9, 57.3}}, label: 'SRI, 16'
+                              StaticText, 0x10ce299a0, {{-60.6, 171.1}, {15.8, 10.9}}, label: 'SRI'
+                              StaticText, 0x10ce29ac0, {{-63.8, 184.7}, {22.1, 17.9}}, label: '16'
+                            Button, 0x10ce29be0, {{-27.7, 161.8}, {40.9, 57.3}}, label: 'ČET, 17'
+                              StaticText, 0x10ce29d00, {{-16.7, 171.1}, {18.8, 10.9}}, label: 'ČET'
+                              StaticText, 0x10ce29e20, {{-18.3, 184.7}, {22.1, 17.9}}, label: '17'
+                            Button, 0x10ce29f40, {{17.7, 161.8}, {40.9, 57.3}}, label: 'PET, 18'
+                              StaticText, 0x10ce2a060, {{29.1, 171.1}, {18.2, 10.9}}, label: 'PET'
+                              StaticText, 0x10ce2a180, {{27.1, 184.7}, {22.1, 17.9}}, label: '18'
+                            Button, 0x10ce2a2a0, {{63.2, 161.8}, {40.9, 57.3}}, label: 'SUB, 19'
+                              StaticText, 0x10ce2a3c0, {{73.8, 171.1}, {19.7, 10.9}}, label: 'SUB'
+                              StaticText, 0x10ce2a4e0, {{72.6, 184.7}, {22.1, 17.9}}, label: '19'
+                            Button, 0x10ce2a600, {{108.6, 161.8}, {40.9, 57.3}}, label: 'NED, 20'
+                              StaticText, 0x10ce2a720, {{119.1, 171.1}, {20.0, 10.9}}, label: 'NED'
+                              StaticText, 0x10ce2a840, {{118.0, 184.7}, {22.1, 17.9}}, label: '20'
+                            Button, 0x10ce2a960, {{154.1, 161.8}, {40.9, 57.3}}, label: 'PON, 21'
+                              StaticText, 0x10ce2aa80, {{164.2, 171.1}, {20.6, 10.9}}, label: 'PON'
+                              StaticText, 0x10ce2aba0, {{163.5, 184.7}, {22.1, 17.9}}, label: '21'
+                            Button, 0x10ce2acc0, {{199.5, 161.8}, {40.9, 57.3}}, label: 'UTO, 22'
+                              StaticText, 0x10ce2ade0, {{209.8, 171.1}, {20.3, 10.9}}, label: 'UTO'
+                              StaticText, 0x10ce2af00, {{208.9, 184.7}, {22.1, 17.9}}, label: '22'
+                            Button, 0x10ce2b020, {{245.0, 161.8}, {40.9, 57.3}}, label: 'SRI, 23'
+                              StaticText, 0x10ce2b140, {{257.6, 171.1}, {15.8, 10.9}}, label: 'SRI'
+                              StaticText, 0x10ce2b260, {{254.4, 184.7}, {22.1, 17.9}}, label: '23'
+                            Button, 0x10ce2b380, {{290.5, 161.8}, {40.9, 57.3}}, label: 'ČET, 24'
+                              StaticText, 0x10ce2b4a0, {{301.5, 171.1}, {18.8, 10.9}}, label: 'ČET'
+                              StaticText, 0x10ce2b5c0, {{299.8, 184.7}, {22.1, 17.9}}, label: '24'
+                            Button, 0x10ce2b6e0, {{335.9, 161.8}, {40.9, 57.3}}, label: 'PET, 25'
+                              StaticText, 0x10ce2b800, {{347.3, 171.1}, {18.2, 10.9}}, label: 'PET'
+                              StaticText, 0x10ce2b920, {{345.3, 184.7}, {22.1, 17.9}}, label: '25'
+                            Button, 0x10ce2ba40, {{381.4, 161.8}, {40.9, 57.3}}, label: 'SUB, 26'
+                              StaticText, 0x10ce2bb60, {{392.0, 171.1}, {19.7, 10.9}}, label: 'SUB'
+                              StaticText, 0x10ce2bc80, {{390.8, 184.7}, {22.1, 17.9}}, label: '26'
+                            Button, 0x10ce2bda0, {{426.8, 161.8}, {40.9, 57.3}}, label: 'NED, 27'
+                              StaticText, 0x10ce2bec0, {{437.3, 171.1}, {20.0, 10.9}}, label: 'NED'
+                              StaticText, 0x10ce2bfe0, {{436.2, 184.7}, {22.1, 17.9}}, label: '27'
+                            Button, 0x10ce2c100, {{472.3, 161.8}, {40.9, 57.3}}, label: 'PON, 28'
+                              StaticText, 0x10ce2c220, {{482.4, 171.1}, {20.6, 10.9}}, label: 'PON'
+                              StaticText, 0x10ce2c340, {{481.7, 184.7}, {22.1, 17.9}}, label: '28'
+                            Button, 0x10ce2c460, {{517.7, 161.8}, {40.9, 57.3}}, label: 'UTO, 29'
+                              StaticText, 0x10ce2c580, {{528.0, 171.1}, {20.3, 10.9}}, label: 'UTO'
+                              StaticText, 0x10ce2c6a0, {{527.1, 184.7}, {22.1, 17.9}}, label: '29'
+                            Button, 0x10ce2c7c0, {{563.2, 161.8}, {40.9, 57.3}}, label: 'SRI, 30'
+                              StaticText, 0x10ce2c8e0, {{575.8, 171.1}, {15.8, 10.9}}, label: 'SRI'
+                              StaticText, 0x10ce2ca00, {{572.6, 184.7}, {22.1, 17.9}}, label: '30'
+                            Button, 0x10ce2cb20, {{608.6, 161.8}, {40.9, 57.3}}, label: 'ČET, 31'
+                              StaticText, 0x10ce2cc40, {{619.7, 171.1}, {18.8, 10.9}}, label: 'ČET'
+                              StaticText, 0x10ce2cd60, {{618.0, 184.7}, {22.1, 17.9}}, label: '31'
+                            Button, 0x10ce2ce80, {{654.1, 161.8}, {40.9, 57.3}}, label: 'PET, 1'
+                              StaticText, 0x10ce2cfa0, {{665.5, 171.1}, {18.2, 10.9}}, label: 'PET'
+                              StaticText, 0x10ce2d0c0, {{668.9, 184.7}, {11.2, 17.9}}, label: '1'
+                            Button, 0x10ce2d1e0, {{699.5, 161.8}, {40.9, 57.3}}, label: 'SUB, 2'
+                              StaticText, 0x10ce2d300, {{710.2, 171.1}, {19.7, 10.9}}, label: 'SUB'
+                              StaticText, 0x10ce2d420, {{714.4, 184.7}, {11.2, 17.9}}, label: '2'
+                            Button, 0x10ce2d540, {{745.0, 161.8}, {40.9, 57.3}}, label: 'NED, 3'
+                              StaticText, 0x10ce2d660, {{755.5, 171.1}, {20.0, 10.9}}, label: 'NED'
+                              StaticText, 0x10ce2d780, {{759.8, 184.7}, {11.2, 17.9}}, label: '3'
+                            Button, 0x10ce2d9f0, {{790.5, 161.8}, {40.9, 57.3}}, label: 'PON, 4'
+                              StaticText, 0x10ce2db10, {{800.6, 171.1}, {20.6, 10.9}}, label: 'PON'
+                              StaticText, 0x10ce2dc30, {{805.3, 184.7}, {11.2, 17.9}}, label: '4'
+                            Button, 0x10ce2dd50, {{835.9, 161.8}, {40.9, 57.3}}, label: 'UTO, 5'
+                              StaticText, 0x10ce2de70, {{846.2, 171.1}, {20.3, 10.9}}, label: 'UTO'
+                              StaticText, 0x10ce2df90, {{850.8, 184.7}, {11.2, 17.9}}, label: '5'
+                            Button, 0x10ce2e0b0, {{881.4, 161.8}, {40.9, 57.3}}, label: 'SRI, 6'
+                              StaticText, 0x10ce2e1d0, {{893.9, 171.1}, {15.8, 10.9}}, label: 'SRI'
+                              StaticText, 0x10ce2e2f0, {{896.2, 184.7}, {11.2, 17.9}}, label: '6'
+                            Button, 0x10ce2e410, {{926.8, 161.8}, {40.9, 57.3}}, label: 'ČET, 7'
+                              StaticText, 0x10ce2e530, {{937.9, 171.1}, {18.8, 10.9}}, label: 'ČET'
+                              StaticText, 0x10ce2e650, {{941.7, 184.7}, {11.2, 17.9}}, label: '7'
+                            Button, 0x10ce2e770, {{972.3, 161.8}, {40.9, 57.3}}, label: 'PET, 8'
+                              StaticText, 0x10ce2e890, {{983.6, 171.1}, {18.2, 10.9}}, label: 'PET'
+                              StaticText, 0x10ce2e9b0, {{987.1, 184.7}, {11.2, 17.9}}, label: '8'
+                            Button, 0x10ce2ead0, {{1017.7, 161.8}, {40.9, 57.3}}, label: 'SUB, 9'
+                              StaticText, 0x10ce2ebf0, {{1028.3, 171.1}, {19.7, 10.9}}, label: 'SUB'
+                              StaticText, 0x10ce2ed10, {{1032.6, 184.7}, {11.2, 17.9}}, label: '9'
+                            Button, 0x10ce2ee30, {{1063.2, 161.8}, {40.9, 57.3}}, label: 'NED, 10'
+                              StaticText, 0x10ce2ef50, {{1073.6, 171.1}, {20.0, 10.9}}, label: 'NED'
+                              StaticText, 0x10ce2f070, {{1072.6, 184.7}, {22.1, 17.9}}, label: '10'
+                            Button, 0x10ce2f190, {{1108.6, 161.8}, {40.9, 57.3}}, label: 'PON, 11'
+                              StaticText, 0x10ce2f2b0, {{1118.8, 171.1}, {20.6, 10.9}}, label: 'PON'
+                              StaticText, 0x10ce2f3d0, {{1118.0, 184.7}, {22.1, 17.9}}, label: '11'
+                        ScrollView, 0x10ce2f6f0, {{20.0, 227.8}, {400.0, 625.2}}
+                          Other, 0x10ce2f810, {{20.0, 227.8}, {400.0, 452.7}}
+                            StaticText, 0x10ce2f930, {{34.5, 242.3}, {62.1, 14.2}}, label: 'Bok Rocco,'
+                            StaticText, 0x10ce2fa50, {{34.5, 258.4}, {157.0, 21.8}}, label: 'DANAS, 22.12.'
+                            StaticText, 0x10ce2fb70, {{105.5, 302.0}, {83.3, 12.1}}, label: 'OVAJ TJEDAN'
+                            StaticText, 0x10ce2fc90, {{105.5, 316.8}, {20.9, 33.6}}, label: '0'
+                            StaticText, 0x10ce2fdb0, {{126.4, 329.9}, {26.4, 17.9}}, label: ' / 7'
+                            StaticText, 0x10ce2fed0, {{105.5, 353.2}, {130.9, 13.0}}, label: '7 treninga do kraja tjedna'
+                            Button, 0x10ce2fff0, {{34.5, 388.1}, {370.9, 47.9}}, label: 'JUTARNJI UPITNIK, 30 sekundi. San, upala, raspoloženje., →'
+                              StaticText, 0x10ce30110, {{47.3, 397.2}, {145.5, 14.8}}, label: 'JUTARNJI UPITNIK'
+                              StaticText, 0x10ce30230, {{47.3, 413.8}, {191.5, 13.0}}, label: '30 sekundi. San, upala, raspoloženje.'
+                              StaticText, 0x10ce30350, {{370.9, 400.0}, {21.8, 23.9}}, label: '→'
+                            Button, 0x10ce30470, {{34.1, 446.4}, {371.8, 220.0}}, label: 'TERETANA, 🕔 17:00, Za upisati, Čučanj, 4 × 5  ·  110 kg  ·  @8, Rumunjsko mrtvo dizanje, 3 × 8  ·  80 kg  ·  @7, Iskoraci s bučicama, 3 × 10  ·  24 kg  ·  @8, Polučučanj uza zid, 3 × 45 s, Core, 5 km, tempo 5:15/km, 80m × 4, prolaz 11  ·  pauza 1:00, Snaga donji dio'
+                              StaticText, 0x10ce307c0, {{47.3, 461.2}, {92.4, 17.0}}, label: 'TERETANA'
+                              StaticText, 0x10ce308e0, {{257.0, 463.2}, {49.1, 13.0}}, label: '🕔 17:00'
+                              StaticText, 0x10ce30a00, {{329.7, 463.2}, {53.9, 13.0}}, label: 'Za upisati'
+                              StaticText, 0x10ce30b20, {{63.6, 489.0}, {42.4, 15.5}}, label: 'Čučanj'
+                              StaticText, 0x10ce30c40, {{115.2, 490.8}, {107.3, 13.0}}, label: '4 × 5  ·  110 kg  ·  @8'
+                              StaticText, 0x10ce30d60, {{63.6, 509.9}, {153.9, 15.5}}, label: 'Rumunjsko mrtvo dizanje'
+                              StaticText, 0x10ce30e80, {{226.7, 511.7}, {103.3, 13.0}}, label: '3 × 8  ·  80 kg  ·  @7'
+                              StaticText, 0x10ce30fa0, {{63.6, 530.8}, {120.6, 15.5}}, label: 'Iskoraci s bučicama'
+                              StaticText, 0x10ce310c0, {{193.3, 532.6}, {108.8, 13.0}}, label: '3 × 10  ·  24 kg  ·  @8'
+                              StaticText, 0x10ce311e0, {{63.6, 551.7}, {113.6, 15.5}}, label: 'Polučučanj uza zid'
+                              StaticText, 0x10ce31300, {{186.4, 553.5}, {42.4, 13.0}}, label: '3 × 45 s'
+                              StaticText, 0x10ce31420, {{63.6, 572.6}, {29.4, 15.5}}, label: 'Core'
+                              StaticText, 0x10ce31540, {{0.0, 0.0}, {0.0, 0.0}}
+                              StaticText, 0x10ce31660, {{63.6, 593.5}, {30.3, 15.5}}, label: '5 km'
+                              StaticText, 0x10ce31780, {{103.0, 595.3}, {76.4, 13.0}}, label: 'tempo 5:15/km'
+                              StaticText, 0x10ce318a0, {{63.6, 614.4}, {51.5, 15.5}}, label: '80m × 4'
+                              StaticText, 0x10ce319c0, {{124.2, 616.2}, {116.7, 13.0}}, label: 'prolaz 11  ·  pauza 1:00'
+                              StaticText, 0x10ce31ae0, {{47.3, 639.0}, {84.5, 14.2}}, label: 'Snaga donji dio'
+                          Other, 0x10ce31c00, {{390.0, 227.8}, {27.3, 625.2}}, label: 'Okomita traka za listanje, 1 stranica', value: 0 %
+                            Other, 0x10ce31d20, {{414.5, 843.8}, {2.7, 6.4}}
+                          Other, 0x10ce31e40, {{390.0, 227.8}, {27.3, 625.2}}, label: 'Okomita traka za listanje, 1 stranica', value: 0 %
+                            Other, 0x10ce31f60, {{414.5, 843.8}, {2.7, 6.4}}
+                        Button, 0x10ce32080, {{20.0, 852.9}, {100.0, 45.5}}, label: 'TRENING'
+                        Button, 0x10ce321a0, {{120.0, 852.9}, {100.0, 45.5}}, label: 'DNEVNIK'
+                        Button, 0x10ce322c0, {{220.0, 852.9}, {100.0, 45.5}}, label: 'NAPREDAK'
+                        Button, 0x10ce323e0, {{320.0, 852.9}, {100.0, 45.5}}, label: 'LJESTVICE'
+      Other, 0x10ce32500, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x10ce32620, {{-440.0, -956.0}, {1320.0, 2868.0}}
+        Other, 0x10ce32740, {{0.0, 72.0}, {440.0, 884.0}}
+          Other, 0x10ce32860, {{0.0, 72.0}, {440.0, 884.0}}
+            Other, 0x10ce32980, {{0.0, 72.0}, {440.0, 884.0}}
+              Other, 0x10ce32aa0, {{0.0, 72.0}, {440.0, 884.0}}
+                Other, 0x10ce32bc0, {{0.0, 72.0}, {440.0, 884.0}}
+                  Other, 0x10ce32ce0, {{0.0, 72.0}, {440.0, 884.0}}
+                    NavigationBar, 0x10ce32e00, {{0.0, 72.0}, {440.0, 56.0}}, identifier: 'Jutarnji upitnik'
+                      Other, 0x10ce32f20, {{20.0, 86.0}, {61.7, 28.3}}, label: 'Zatvori'
+                        Other, 0x10ce33040, {{20.0, 86.0}, {61.7, 28.3}}
+                          Button, 0x10ce33160, {{20.0, 86.0}, {61.7, 28.3}}, label: 'Zatvori'
+                      StaticText, 0x10ce33280, {{160.7, 89.7}, {118.7, 20.3}}, label: 'Jutarnji upitnik'
+                    Other, 0x10ce333a0, {{0.0, 72.0}, {440.0, 884.0}}
+                      Other, 0x10ce334c0, {{0.0, 72.0}, {440.0, 884.0}}
+                        Other, 0x10ce335e0, {{0.0, 72.0}, {440.0, 884.0}}
+                          Other, 0x10ce33700, {{0.0, 72.0}, {440.0, 884.0}}
+                            ScrollView, 0x10ce33820, {{0.0, 72.0}, {440.0, 884.0}}
+                              Other, 0x10ce33940, {{0.0, 128.0}, {440.0, 1125.0}}
+                                StaticText, 0x10ce33a60, {{16.0, 150.0}, {179.0, 24.0}}, label: 'DOBRO JUTRO'
+                                StaticText, 0x10ce33b80, {{16.0, 186.0}, {216.0, 15.7}}, label: 'Danas, 22.12.  ·  par klikova i gotovo'
+                                StaticText, 0x10ce33ca0, {{30.0, 227.7}, {130.3, 18.0}}, label: 'Kako si spavao/la?'
+                                Button, 0x10ce33dc0, {{29.5, 257.2}, {70.7, 45.0}}, label: '1'
+                                Button, 0x10ce33ee0, {{107.2, 257.2}, {70.7, 45.0}}, label: '2'
+                                Button, 0x10ce34000, {{184.8, 257.2}, {70.3, 45.0}}, label: '3'
+                                Button, 0x10ce34120, {{262.2, 257.2}, {70.7, 45.0}}, label: '4'
+                                Button, 0x10ce34240, {{339.8, 257.2}, {70.7, 45.0}}, label: '5'
+                                StaticText, 0x10ce34360, {{30.0, 305.7}, {27.0, 14.3}}, label: 'Loše'
+                                StaticText, 0x10ce34480, {{366.3, 305.7}, {43.7, 14.3}}, label: 'Odlično'
+                                StaticText, 0x10ce345a0, {{30.0, 360.0}, {156.3, 18.0}}, label: 'Koliko si odmoran/na?'
+                                Button, 0x10ce346c0, {{29.5, 389.5}, {70.7, 45.0}}, label: '1'
+                                Button, 0x10ce347e0, {{107.2, 389.5}, {70.7, 45.0}}, label: '2'
+                                Button, 0x10ce34900, {{184.8, 389.5}, {70.3, 45.0}}, label: '3'
+                                Button, 0x10ce34a20, {{262.2, 389.5}, {70.7, 45.0}}, label: '4'
+                                Button, 0x10ce34b40, {{339.8, 389.5}, {70.7, 45.0}}, label: '5'
+                                StaticText, 0x10ce34c60, {{30.0, 438.0}, {48.3, 14.3}}, label: 'Iscrpljen'
+                                StaticText, 0x10ce34d80, {{379.3, 438.0}, {30.7, 14.3}}, label: 'Svjež'
+                                StaticText, 0x10ce34ea0, {{30.0, 492.3}, {117.3, 18.0}}, label: 'Jesi li upaljen/a?'
+                                Button, 0x10ce34fc0, {{29.5, 521.8}, {186.0, 45.0}}, label: 'DA'
+                                Button, 0x10ce350e0, {{224.5, 521.8}, {186.0, 45.0}}, label: 'NE'
+                                StaticText, 0x10ce35200, {{30.0, 606.3}, {113.0, 18.0}}, label: 'Što je upaljeno?'
+                                Button, 0x10ce35320, {{30.0, 636.3}, {123.3, 134.0}}, label: 'Tijelo bez upale'
+                                  Image, 0x10ce35440, {{39.0, 644.3}, {50.7, 118.0}}
+                                  Image, 0x10ce35560, {{93.7, 644.3}, {50.7, 118.0}}
+                                StaticText, 0x10ce35680, {{165.3, 636.3}, {139.0, 18.0}}, label: 'Ništa nije označeno'
+                                StaticText, 0x10ce357a0, {{165.3, 657.3}, {191.7, 15.7}}, label: 'Stisni gdje te boli da trener zna.'
+                                Button, 0x10ce358c0, {{165.3, 728.3}, {141.0, 42.0}}, label: 'Označi na tijelu'
+                                StaticText, 0x10ce359e0, {{30.0, 810.3}, {154.3, 18.0}}, label: 'Kako si raspoložen/a?'
+                                Button, 0x10ce35c50, {{29.5, 839.8}, {70.7, 45.0}}, label: '1'
+                                Button, 0x10ce35d70, {{107.2, 839.8}, {70.7, 45.0}}, label: '2'
+                                Button, 0x10ce35e90, {{184.8, 839.8}, {70.3, 45.0}}, label: '3'
+                                Button, 0x10ce35fb0, {{262.2, 839.8}, {70.7, 45.0}}, label: '4'
+                                Button, 0x10ce360d0, {{339.8, 839.8}, {70.7, 45.0}}, label: '5'
+                                StaticText, 0x10ce361f0, {{30.0, 888.3}, {27.0, 14.3}}, label: 'Loše'
+                                StaticText, 0x10ce36310, {{376.3, 888.3}, {33.7, 14.3}}, label: 'Super'
+                                StaticText, 0x10ce36430, {{30.0, 942.7}, {96.0, 18.0}}, label: 'Razina stresa'
+                                Button, 0x10ce36550, {{29.5, 972.2}, {70.7, 45.0}}, label: '1'
+                                Button, 0x10ce36670, {{107.2, 972.2}, {70.7, 45.0}}, label: '2'
+                                Button, 0x10ce36790, {{184.8, 972.2}, {70.3, 45.0}}, label: '3'
+                                Button, 0x10ce368b0, {{262.2, 972.2}, {70.7, 45.0}}, label: '4'
+                                Button, 0x10ce369d0, {{339.8, 972.2}, {70.7, 45.0}}, label: '5'
+                                StaticText, 0x10ce36af0, {{30.0, 1020.7}, {29.0, 14.3}}, label: 'Puno'
+                                StaticText, 0x10ce36c10, {{370.7, 1020.7}, {39.3, 14.3}}, label: 'Nimalo'
+                                StaticText, 0x10ce36d30, {{30.0, 1075.0}, {239.7, 18.0}}, label: 'Nešto za trenera? (nije obavezno)'
+                                TextField, 0x10ce35b00, {{42.0, 1116.0}, {356.0, 20.0}}, placeholderValue: 'Upiši…'
+                                  Other, 0x10ce37070, {{52.0, 1123.0}, {336.0, 10.0}}, label: 'Vodoravna traka za listanje, 1 stranica', value: 0 %
+                                    Other, 0x10ce37190, {{45.0, 1130.0}, {350.0, 3.0}}
+                                Button, 0x10ce372b0, {{16.0, 1185.0}, {408.0, 52.0}}, label: 'GOTOVO'
+                              Other, 0x10ce375d0, {{407.0, 128.0}, {30.0, 766.0}}, label: 'Okomita traka za listanje, 2 stranice', value: 0 %
+                                Other, 0x10ce376f0, {{434.0, 131.0}, {3.0, 669.7}}
+                              Other, 0x10ce37810, {{407.0, 128.0}, {30.0, 766.0}}, label: 'Okomita traka za listanje, 2 stranice', value: 0 %
+                                Other, 0x10ce37930, {{434.0, 131.0}, {3.0, 669.7}}
+      Other, 0x10ce37a50, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x10ce37b70, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x10ce37c90, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x10ce37db0, {{-60.0, -60.0}, {560.0, 1071.3}}
+            StaticText, 0x10ce37ed0, {{18.0, 108.7}, {200.7, 19.7}}, label: 'ŠTO JE UPALJENO?'
+            Button, 0x10ce37ff0, {{386.0, 96.7}, {44.0, 44.0}}, identifier: 'xmark', label: 'Zatvori'
+            StaticText, 0x10ce38110, {{75.5, 185.4}, {75.0, 14.3}}, label: 'NAPRIJED'
+            StaticText, 0x10ce38230, {{296.8, 185.4}, {60.3, 14.3}}, label: 'STRAGA'
+            Other, 0x10ce38350, {{7.0, 203.7}, {212.0, 495.7}}, identifier: 'tijelo-sprijeda', label: 'Tijelo sprijeda'
+            Other, 0x10ce38470, {{221.0, 203.7}, {212.0, 495.7}}, identifier: 'tijelo-straga', label: 'Tijelo straga'
+            StaticText, 0x10ce38590, {{147.0, 744.3}, {146.0, 17.0}}, label: 'Stisni mišić koji te boli.'
+            ScrollView, 0x10ce386b0, {{0.0, 769.3}, {440.0, 84.0}}
+            Button, 0x10ce387d0, {{14.0, 861.3}, {412.0, 52.0}}, label: 'ZATVORI'
+Path to element:
+ →Application, 0x10ce1e7b0, pid: 11649, label: 'COACH'
+Query chain:
+ →Find: Target Application 'com.coach.mojaaplikacija'
+  Output: {
+    Application, 0x10caaed20, pid: 11649, label: 'COACH'
+  }
+
+    t =    57.43s Waiting 15.0s for "tijelo-straga" Any to exist
+    t =    58.44s     Checking `Expect predicate `existsNoRetry == 1` for object "tijelo-straga" Any`
+    t =    58.44s         Checking existence of `"tijelo-straga" Any`
+    t =    58.65s Tap "tijelo-straga" Any[0.36, 0.60]
+    t =    58.65s     Find the "tijelo-straga" Any
+    t =    58.74s     Check for interrupting elements affecting "tijelo-straga" Other
+    t =    59.11s     Synthesize event
+    t =    59.16s         Find the "tijelo-straga" Other
+    t =    59.31s         Find the "tijelo-straga" Other
+    t =    59.52s         Find the "tijelo-straga" Other
+    t =    60.02s Waiting 15.0s for "GOTOVO · 1" Button to exist
+    t =    61.04s     Checking `Expect predicate `existsNoRetry == 1` for object "GOTOVO · 1" Button`
+    t =    61.05s         Checking existence of `"GOTOVO · 1" Button`
+    t =    64.25s Checking existence of `"Makni stražnja loža" Button`
+    t =    64.83s Waiting 15.0s for "tijelo-straga" Any to exist
+    t =    65.83s     Checking `Expect predicate `existsNoRetry == 1` for object "tijelo-straga" Any`
+    t =    65.83s         Checking existence of `"tijelo-straga" Any`
+    t =    65.95s Tap "tijelo-straga" Any[0.65, 0.60]
+    t =    65.95s     Find the "tijelo-straga" Any
+    t =    66.06s     Check for interrupting elements affecting "tijelo-straga" Other
+    t =    66.42s     Synthesize event
+    t =    66.49s         Find the "tijelo-straga" Other
+    t =    66.61s         Find the "tijelo-straga" Other
+    t =    66.74s         Find the "tijelo-straga" Other
+    t =    67.14s Waiting 15.0s for "GOTOVO · 1" Button to exist
+    t =    68.15s     Checking `Expect predicate `existsNoRetry == 1` for object "GOTOVO · 1" Button`
+    t =    68.15s         Checking existence of `"GOTOVO · 1" Button`
+    t =    68.52s Checking existence of `"Makni lijeva stražnja loža" Button`
+    t =    69.20s Waiting 15.0s for "tijelo-sprijeda" Any to exist
+    t =    70.21s     Checking `Expect predicate `existsNoRetry == 1` for object "tijelo-sprijeda" Any`
+    t =    70.21s         Checking existence of `"tijelo-sprijeda" Any`
+    t =    70.46s Waiting 15.0s for "tijelo-sprijeda" Any to exist
+    t =    71.50s     Checking `Expect predicate `existsNoRetry == 1` for object "tijelo-sprijeda" Any`
+    t =    71.50s         Checking existence of `"tijelo-sprijeda" Any`
+    t =    71.60s Press "tijelo-sprijeda" Any[0.30, 0.59] for 0.3 seconds, then drag to "tijelo-sprijeda" Any[0.27, 0.82] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    71.60s     Find the "tijelo-sprijeda" Any
+    t =    71.90s     Check for interrupting elements affecting "tijelo-sprijeda" Other
+    t =    72.27s     Synthesize event
+    t =    72.31s         Find the "tijelo-sprijeda" Other
+    t =    72.65s         Find the "tijelo-sprijeda" Other
+    t =    72.92s         Find the "tijelo-sprijeda" Any
+    t =    73.24s         Find the "tijelo-sprijeda" Other
+    t =    73.43s         Find the "tijelo-sprijeda" Other
+    t =    74.58s Waiting 15.0s for "GOTOVO · 2" Button to exist
+    t =    75.61s     Checking `Expect predicate `existsNoRetry == 1` for object "GOTOVO · 2" Button`
+    t =    75.61s         Checking existence of `"GOTOVO · 2" Button`
+    t =    75.98s Checking existence of `"Makni cjevanice" Button`
+    t =    76.51s Checking existence of `"Makni prednja loža" Button`
+    t =    77.11s Waiting 15.0s for "tijelo-sprijeda" Any to exist
+    t =    78.12s     Checking `Expect predicate `existsNoRetry == 1` for object "tijelo-sprijeda" Any`
+    t =    78.12s         Checking existence of `"tijelo-sprijeda" Any`
+    t =    78.24s Waiting 15.0s for "tijelo-sprijeda" Any to exist
+    t =    79.28s     Checking `Expect predicate `existsNoRetry == 1` for object "tijelo-sprijeda" Any`
+    t =    79.28s         Checking existence of `"tijelo-sprijeda" Any`
+    t =    79.43s Press "tijelo-sprijeda" Any[0.50, 0.23] for 0.1 seconds, then drag to "tijelo-sprijeda" Any[0.50, 0.90] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    79.43s     Find the "tijelo-sprijeda" Any
+    t =    79.67s     Check for interrupting elements affecting "tijelo-sprijeda" Other
+    t =    80.08s     Synthesize event
+    t =    80.12s         Find the "tijelo-sprijeda" Other
+    t =    80.31s         Find the "tijelo-sprijeda" Other
+    t =    80.57s         Find the "tijelo-sprijeda" Any
+    t =    80.79s         Find the "tijelo-sprijeda" Other
+    t =    80.98s         Find the "tijelo-sprijeda" Other
+    t =    82.35s Waiting 15.0s for "tijelo-straga" Any to exist
+    t =    83.36s     Checking `Expect predicate `existsNoRetry == 1` for object "tijelo-straga" Any`
+    t =    83.37s         Checking existence of `"tijelo-straga" Any`
+    t =    83.60s Waiting 15.0s for "tijelo-straga" Any to exist
+    t =    84.61s     Checking `Expect predicate `existsNoRetry == 1` for object "tijelo-straga" Any`
+    t =    84.61s         Checking existence of `"tijelo-straga" Any`
+    t =    84.75s Press "tijelo-straga" Any[0.30, 0.77] for 0.1 seconds, then drag to "tijelo-straga" Any[0.50, 0.03] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    84.75s     Find the "tijelo-straga" Any
+    t =    84.84s     Check for interrupting elements affecting "tijelo-straga" Other
+    t =    85.19s     Synthesize event
+    t =    85.23s         Find the "tijelo-straga" Other
+    t =    85.34s         Find the "tijelo-straga" Other
+    t =    85.48s         Find the "tijelo-straga" Any
+    t =    85.73s         Find the "tijelo-straga" Other
+    t =    86.00s         Find the "tijelo-straga" Other
+    t =    87.20s Waiting 15.0s for "GOTOVO · 2" Button to exist
+    t =    88.21s     Checking `Expect predicate `existsNoRetry == 1` for object "GOTOVO · 2" Button`
+    t =    88.21s         Checking existence of `"GOTOVO · 2" Button`
+    t =    90.42s Checking existence of `"Makni cjevanice" Button`
+    t =    90.96s Checking existence of `"ŠTO JE UPALJENO?" StaticText`
+    t =    91.69s Waiting 15.0s for "tijelo-sprijeda" Any to exist
+    t =    92.70s     Checking `Expect predicate `existsNoRetry == 1` for object "tijelo-sprijeda" Any`
+    t =    92.70s         Checking existence of `"tijelo-sprijeda" Any`
+    t =    92.81s Tap "tijelo-sprijeda" Any[0.50, 0.03]
+    t =    92.81s     Find the "tijelo-sprijeda" Any
+    t =    93.13s     Check for interrupting elements affecting "tijelo-sprijeda" Other
+    t =    93.49s     Synthesize event
+    t =    93.53s         Find the "tijelo-sprijeda" Other
+    t =    93.66s         Find the "tijelo-sprijeda" Other
+    t =    93.83s         Find the "tijelo-sprijeda" Other
+    t =    94.33s Waiting 15.0s for "GOTOVO · 2" Button to exist
+    t =    95.36s     Checking `Expect predicate `existsNoRetry == 1` for object "GOTOVO · 2" Button`
+    t =    95.37s         Checking existence of `"GOTOVO · 2" Button`
+    t =    95.84s Checking existence of `"Makni lijeva stražnja loža" Button`
+    t =    99.35s Find the Window (First Match)
+    t =    99.98s Waiting 15.0s for "Makni cjevanice" Button to exist
+    t =   101.01s     Checking `Expect predicate `existsNoRetry == 1` for object "Makni cjevanice" Button`
+    t =   101.01s         Checking existence of `"Makni cjevanice" Button`
+    t =   101.16s Tap "Makni cjevanice" Button
+    t =   101.16s     Find the "Makni cjevanice" Button
+    t =   101.43s     Check for interrupting elements affecting "Makni cjevanice" Button
+    t =   101.89s     Synthesize event
+    t =   102.28s Waiting 15.0s for "GOTOVO · 1" Button to exist
+    t =   103.30s     Checking `Expect predicate `existsNoRetry == 1` for object "GOTOVO · 1" Button`
+    t =   103.30s         Checking existence of `"GOTOVO · 1" Button`
+    t =   103.39s Tap "GOTOVO · 1" Button
+    t =   103.39s     Find the "GOTOVO · 1" Button
+    t =   103.64s     Check for interrupting elements affecting "GOTOVO · 1" Button
+    t =   104.13s     Synthesize event
+    t =   104.50s Checking existence of `"ŠTO JE UPALJENO?" StaticText`
+    t =   105.63s Checking existence of `"ŠTO JE UPALJENO?" StaticText`
+    t =   106.19s Checking existence of `"ŠTO JE UPALJENO?" StaticText`
+    t =   106.76s Waiting 15.0s for "Lijeva stražnja loža" StaticText to exist
+    t =   107.76s     Checking `Expect predicate `existsNoRetry == 1` for object "Lijeva stražnja loža" StaticText`
+    t =   107.76s         Checking existence of `"Lijeva stražnja loža" StaticText`
+    t =   109.10s Find the Window (First Match)
+    t =   109.44s Waiting 15.0s for "Uredi" Button to exist
+    t =   110.44s     Checking `Expect predicate `existsNoRetry == 1` for object "Uredi" Button`
+    t =   110.44s         Checking existence of `"Uredi" Button`
+    t =   111.99s Tap "Uredi" Button
+    t =   111.99s     Find the "Uredi" Button
+    t =   113.33s     Check for interrupting elements affecting "Uredi" Button
+    t =   113.68s     Synthesize event
+    t =   114.09s Waiting 15.0s for "ŠTO JE UPALJENO?" StaticText to exist
+    t =   115.10s     Checking `Expect predicate `existsNoRetry == 1` for object "ŠTO JE UPALJENO?" StaticText`
+    t =   115.10s         Checking existence of `"ŠTO JE UPALJENO?" StaticText`
+    t =   115.83s Waiting 15.0s for "GOTOVO · 1" Button to exist
+    t =   116.84s     Checking `Expect predicate `existsNoRetry == 1` for object "GOTOVO · 1" Button`
+    t =   116.84s         Checking existence of `"GOTOVO · 1" Button`
+    t =   117.21s Checking existence of `"Makni lijeva stražnja loža" Button`
+    t =   118.79s Find the "ŠTO JE UPALJENO?" StaticText
+    t =   119.16s Press "ŠTO JE UPALJENO?" StaticText[0.50, 0.50] for 0.1 seconds, then drag to "ŠTO JE UPALJENO?" StaticText[0.50, 0.50] -> (0.0, 60.0) with velocity of 250.00 pixels per second, and then hold for 0.8 seconds 
+    t =   119.16s     Find the "ŠTO JE UPALJENO?" StaticText
+    t =   119.63s     Check for interrupting elements affecting "ŠTO JE UPALJENO?" StaticText
+    t =   120.10s     Synthesize event
+    t =   120.21s         Find the "ŠTO JE UPALJENO?" StaticText
+    t =   120.64s         Find the "ŠTO JE UPALJENO?" StaticText
+    t =   121.27s         Find the "ŠTO JE UPALJENO?" StaticText
+    t =   121.67s         Find the "ŠTO JE UPALJENO?" StaticText
+    t =   122.32s         Find the "ŠTO JE UPALJENO?" StaticText
+    t =   126.21s Checking existence of `"ŠTO JE UPALJENO?" StaticText`
+    t =   126.69s Find the "ŠTO JE UPALJENO?" StaticText
+    t =   127.51s Press "ŠTO JE UPALJENO?" StaticText[0.50, 0.50] for 0.1 seconds, then drag to "ŠTO JE UPALJENO?" StaticText[0.50, 0.50] -> (0.0, 125.0) with velocity of 250.00 pixels per second, and then hold for 0.8 seconds 
+    t =   127.51s     Find the "ŠTO JE UPALJENO?" StaticText
+    t =   128.13s     Check for interrupting elements affecting "ŠTO JE UPALJENO?" StaticText
+    t =   128.67s     Synthesize event
+    t =   128.72s         Find the "ŠTO JE UPALJENO?" StaticText
+    t =   129.46s         Find the "ŠTO JE UPALJENO?" StaticText
+    t =   130.14s         Find the "ŠTO JE UPALJENO?" StaticText
+    t =   130.72s         Find the "ŠTO JE UPALJENO?" StaticText
+    t =   131.59s         Find the "ŠTO JE UPALJENO?" StaticText
+    t =   133.72s Checking existence of `"ŠTO JE UPALJENO?" StaticText`
+    t =   134.51s Checking existence of `"ŠTO JE UPALJENO?" StaticText`
+    t =   134.93s Waiting 15.0s for "NE" Button to exist
+    t =   135.94s     Checking `Expect predicate `existsNoRetry == 1` for object "NE" Button`
+    t =   135.95s         Checking existence of `"NE" Button`
+    t =   137.03s Tap "NE" Button
+    t =   137.03s     Find the "NE" Button
+    t =   138.52s     Check for interrupting elements affecting "NE" Button
+    t =   138.93s     Synthesize event
+    t =   139.35s Checking existence of `"Uredi" Button`
+    t =   139.84s Waiting 15.0s for "DA" Button to exist
+    t =   140.84s     Checking `Expect predicate `existsNoRetry == 1` for object "DA" Button`
+    t =   140.84s         Checking existence of `"DA" Button`
+    t =   142.54s Tap "DA" Button
+    t =   142.54s     Find the "DA" Button
+    t =   144.03s     Check for interrupting elements affecting "DA" Button
+    t =   144.40s     Synthesize event
+    t =   144.81s Waiting 15.0s for "ZATVORI" Button to exist
+    t =   145.86s     Checking `Expect predicate `existsNoRetry == 1` for object "ZATVORI" Button`
+    t =   145.86s         Checking existence of `"ZATVORI" Button`
+    t =   147.31s Waiting 15.0s for "ZATVORI" Button to exist
+    t =   148.32s     Checking `Expect predicate `existsNoRetry == 1` for object "ZATVORI" Button`
+    t =   148.32s         Checking existence of `"ZATVORI" Button`
+    t =   148.37s Tap "ZATVORI" Button
+    t =   148.37s     Find the "ZATVORI" Button
+    t =   148.43s     Check for interrupting elements affecting "ZATVORI" Button
+    t =   149.11s     Synthesize event
+    t =   149.68s Checking existence of `"ŠTO JE UPALJENO?" StaticText`
+    t =   150.83s Checking existence of `"ŠTO JE UPALJENO?" StaticText`
+    t =   151.31s Checking existence of `"ŠTO JE UPALJENO?" StaticText`
+    t =   151.88s Waiting 15.0s for "Ništa nije označeno" StaticText to exist
+    t =   152.90s     Checking `Expect predicate `existsNoRetry == 1` for object "Ništa nije označeno" StaticText`
+    t =   152.90s         Checking existence of `"Ništa nije označeno" StaticText`
+    t =   154.24s Swipe up Target Application 'com.coach.mojaaplikacija'
+    t =   154.24s     Find the Target Application 'com.coach.mojaaplikacija'
+    t =   154.50s     Check for interrupting elements affecting "COACH" Application
+    t =   154.84s     Synthesize event
+    t =   156.29s Waiting 15.0s for "GOTOVO" Button to exist
+    t =   157.31s     Checking `Expect predicate `existsNoRetry == 1` for object "GOTOVO" Button`
+    t =   157.31s         Checking existence of `"GOTOVO" Button`
+    t =   158.47s Tap "GOTOVO" Button
+    t =   158.47s     Find the "GOTOVO" Button
+    t =   159.51s     Check for interrupting elements affecting "GOTOVO" Button
+    t =   159.96s     Synthesize event
+    t =   160.32s Checking existence of `"DOBRO JUTRO" StaticText`
+    t =   162.01s Checking existence of `"DOBRO JUTRO" StaticText`
+    t =   168.91s Checking existence of `"DOBRO JUTRO" StaticText`
+    t =   170.44s Find the Window (First Match)
+    t =   170.74s Tear Down
+Test Case '-[COACHUITests.BodyUITests testBody]' passed (171.296 seconds).
+Test Suite 'BodyUITests' passed at 2026-12-22 23:46:56.393.
+	 Executed 1 test, with 0 failures (0 unexpected) in 171.296 (171.302) seconds
+Test Suite 'COACHUITests.xctest' passed at 2026-12-22 23:46:56.394.
+	 Executed 1 test, with 0 failures (0 unexpected) in 171.296 (171.311) seconds
+Test Suite 'All tests' passed at 2026-12-22 23:46:56.395.
+	 Executed 1 test, with 0 failures (0 unexpected) in 171.296 (171.322) seconds
+2026-12-22 23:46:57.322 xcodebuild[6059:23385] [MT] IDETestOperationsObserverDebug: 304.603 elapsed -- Testing started completed.
+2026-12-22 23:46:57.322 xcodebuild[6059:23385] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-22 23:46:57.322 xcodebuild[6059:23385] [MT] IDETestOperationsObserverDebug: 304.603 sec, +304.603 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/COACH/COACH/ios/build/Logs/Test/Test-COACHUITests-2026.12.22_23-41-22-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
