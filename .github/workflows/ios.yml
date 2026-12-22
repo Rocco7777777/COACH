@@ -86,14 +86,9 @@ jobs:
       - name: Publish screenshots to branch ios-shots
         if: always()
         working-directory: ios
-        run: |
-          [ -d shots ] || exit 0
-          cd shots
-          git init -q -b ios-shots
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add -A && git commit -qm "screenshots ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-shots
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash ci/publish.sh shots ios-shots
 
       - name: TestFlight
         # only the ios branch ships; ios-dev builds and takes screenshots
@@ -121,10 +116,14 @@ jobs:
           if [ -f no_app ]; then echo "::warning::Signed for the App Store. Upload skipped: create the app in App Store Connect first."; fi
 
   touch:
-    # a finger on the body in the questionnaire (UITests), on a big new phone and on a small one with an older iOS
+    # a finger on the body in the questionnaire (UITests): a big new phone, and a small one with an older iOS
     if: github.ref == 'refs/heads/ios-dev'
     runs-on: macos-15-intel
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        phone: [big, small]
     steps:
       - uses: actions/checkout@v4
 
@@ -139,34 +138,45 @@ jobs:
         working-directory: ios
         run: |
           xcodebuild -project COACH.xcodeproj -scheme COACHUITests -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build-for-testing > build.log 2>&1 \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build-for-testing > build.log 2>&1 \
             || { grep -E "error:" build.log | sort -u | head -80; tail -30 build.log; exit 1; }
 
       - name: Touch
         working-directory: ios
+        timeout-minutes: 20
+        env:
+          TOKEN: ${{ github.token }}
+          PHONE: ${{ matrix.phone }}
         run: |
-          mkdir -p touch
-          BIG=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro Max \(" | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
-          SMALL=$(xcrun simctl create "COACH SE" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation com.apple.CoreSimulator.SimRuntime.iOS-18-6)
-          BAD=0
-          for D in $BIG $SMALL; do
-            xcrun simctl bootstatus "$D" -b
-            xcodebuild test-without-building -project COACH.xcodeproj -scheme COACHUITests -destination "id=$D" -derivedDataPath build \
-              -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 \
-              CODE_SIGNING_ALLOWED=NO > "touch/$D.log" 2>&1 || BAD=1
-            grep -E "COACH:|Test Case|error:|failed|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)" "touch/$D.log" | sort -u | head -40 || tail -40 "touch/$D.log"
-          done
-          cp /tmp/coach-ui/* touch/ || true
-          exit $BAD
+          mkdir -p touch /tmp/coach-ui
+          note() { echo "$(date -u +%H:%M:%S) $1" | tee -a touch/steps.txt; }
+          # the log of a job can be read only when it's over, so what happens goes to branch ios-touch-* every minute
+          ( while sleep 50; do
+              cp /tmp/coach-ui/* touch/ || true
+              xcrun simctl io booted screenshot touch/now.png || true
+              bash ci/publish.sh touch "ios-touch-$PHONE" || true
+            done ) > /dev/null 2>&1 &
+          if [ "$PHONE" = big ]; then
+            D=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro Max \(" | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          else
+            D=$(xcrun simctl create "COACH SE" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation com.apple.CoreSimulator.SimRuntime.iOS-18-6)
+          fi
+          note "boot $D"
+          xcrun simctl bootstatus "$D" -b
+          note "test"
+          OK=0
+          xcodebuild test-without-building -project COACH.xcodeproj -scheme COACHUITests -destination "id=$D" -derivedDataPath build \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 480 \
+            > touch/test.log 2>&1 || OK=1
+          note "end $OK"
+          grep -E "COACH:|Test Case|error:|failed|Executed|TEST (EXECUTE )?(SUCCEEDED|FAILED)" touch/test.log | sort -u | head -40 || tail -40 touch/test.log
+          exit $OK
 
-      - name: Publish the pictures to branch ios-touch
+      - name: Publish the pictures
         if: always()
         working-directory: ios
+        env:
+          TOKEN: ${{ github.token }}
         run: |
-          [ -d touch ] || exit 0
-          cd touch
-          git init -q -b ios-touch
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add -A && git commit -qm "touch test ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-touch
+          cp /tmp/coach-ui/* touch/ || true
+          bash ci/publish.sh touch "ios-touch-${{ matrix.phone }}"

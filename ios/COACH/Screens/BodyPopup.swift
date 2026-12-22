@@ -219,7 +219,7 @@ struct BodyPopup: View {
                     .frame(width: fit.bodies[v].width + 40, height: fit.caption)
                     .offset(x: fit.bodies[v].minX - 20, y: fit.bodies[v].minY - fit.caption)
             }
-            TimelineView(.animation(paused: calm)) { t in
+            TimelineView(.animation(minimumInterval: Shot.frame, paused: calm)) { t in
                 BodyScene(stage: stage, frames: fit.bodies, now: BodyStage.ms(t.date), version: stage.version)
             }
             ForEach(0..<2, id: \.self) { v in

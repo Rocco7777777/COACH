@@ -8,7 +8,7 @@ final class BodyUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         Self.dontWaitForStillness()
-        app.launchArguments = ["-shot", "wellness"]
+        app.launchArguments = ["-shot", "wellness", "-frame", "0.2"]
         app.launch()
         sleep(3)
     }

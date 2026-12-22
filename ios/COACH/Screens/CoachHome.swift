@@ -85,7 +85,8 @@ struct CoachHome: View {
             if let g = own ?? past.first(where: { !SessionCopy.scalable(store, $0, fromDone: false).isEmpty }) { path.append(CoachRoute.session(g.string("id"))) }
         case "c-pick", "c-new": path.append(CoachRoute.newSession(Fmt.iso(Fmt.addDays(Date(), 1))))
         case "c-athlete":
-            if let a = Groups.byName(store.all(Store.athletes)).first { tab = 1; path.append(CoachRoute.athlete(a.string("id"))) }
+            tab = 1
+            path.append(CoachRoute.athlete("demo_ivan")) // the one with the most to show: in the red and sore
         case "c-boards": tab = 3; path.append(CoachRoute.boards)
         case "c-comps", "c-result", "c-discipline": tab = 3; path.append(CoachRoute.comps)
         case "c-comp":

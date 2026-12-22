@@ -45,6 +45,13 @@ enum Shot {
     }
     /// `-store`: App Store screenshots, without the DEMO tag and the role switch.
     static var store: Bool { ProcessInfo.processInfo.arguments.contains("-store") }
+    /// `-frame 0.2`: seconds between two pictures of the moving body. The build machine has no graphics chip, so in the
+    /// touch test it would do nothing but draw. nil = as smooth as the phone can.
+    static var frame: Double? {
+        let a = ProcessInfo.processInfo.arguments
+        if let i = a.firstIndex(of: "-frame"), i + 1 < a.count { return Double(a[i + 1]) }
+        return nil
+    }
 }
 
 @main
