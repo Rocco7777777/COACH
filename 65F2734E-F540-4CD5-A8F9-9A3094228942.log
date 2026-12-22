@@ -1,0 +1,55 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project COACH.xcodeproj -scheme COACHUITests -destination id=65F2734E-F540-4CD5-A8F9-9A3094228942 -derivedDataPath build -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 CODE_SIGNING_ALLOWED=NO
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+2026-12-22 21:58:52.904197+0000 COACHUITests-Runner[14719:46128] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-22 21:59:23.803.
+Test Suite 'COACHUITests.xctest' started at 2026-12-22 21:59:23.806.
+Test Suite 'BodyUITests' started at 2026-12-22 21:59:23.809.
+Test Case '-[COACHUITests.BodyUITests testBody]' started.
+    t =     0.01s Start Test at 2026-12-22 21:59:23.823
+    t =     1.59s Set Up
+COACH: bez čekanja, waitForQuiescenceIncludingAnimationsIdle:isPreEvent:
+    t =     1.61s     Open com.coach.mojaaplikacija
+    t =     1.61s         Launch com.coach.mojaaplikacija
+    t =    50.21s             Setting up automation session
+    t =   110.90s Waiting 5.0s for "DA" Button to exist
+    t =   111.94s     Checking `Expect predicate `existsNoRetry == 1` for object "DA" Button`
+    t =   111.94s         Checking existence of `"DA" Button`
+    t =   116.16s         Capturing element debug description
+    t =   116.17s     Checking existence of `"DA" Button`
+    t =   147.21s     Checking existence of `"DA" Button` (retry 1)
+    t =   155.70s Tap "DA" Button
+    t =   155.70s     Find the "DA" Button
+    t =   158.53s     Check for interrupting elements affecting "DA" Button
+    t =   159.09s     Synthesize event
+    t =   159.63s Waiting 5.0s for "ŠTO JE UPALJENO?" StaticText to exist
+    t =   160.67s     Checking `Expect predicate `existsNoRetry == 1` for object "ŠTO JE UPALJENO?" StaticText`
+    t =   160.67s         Checking existence of `"ŠTO JE UPALJENO?" StaticText`
+    t =   164.97s         Capturing element debug description
+    t =   164.97s     Checking existence of `"ŠTO JE UPALJENO?" StaticText`
+    t =   171.66s Checking existence of `"ZATVORI" Button`
+Test Case '-[COACHUITests.BodyUITests testBody]' exceeded execution time allowance of 5 minutes. The test may have hung; check Xcode's test report for additional diagnostics. If the test requires additional time, use -[XCTestCase executionTimeAllowance] or one of xcodebuild's command-line overrides.
+
+
+*** If you believe this error represents a bug, please attach the result bundle at /Users/runner/work/COACH/COACH/ios/build/Logs/Test/Test-COACHUITests-2026.12.22_21-54-38-+0000.xcresult
+
+2026-12-22 22:08:55.676205+0000 COACHUITests-Runner[22530:67406] [Default] Running tests...
+2026-12-22 22:08:55.937726+0000 COACHUITests-Runner[22530:67481] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-22 22:08:55.978989+0000 COACHUITests-Runner[22530:67479] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-22 22:09:03.673.
+Test Suite 'COACHUITests.xctest' started at 2026-12-22 22:09:03.674.
+Test Suite 'BodyUITests' started at 2026-12-22 22:09:03.675.
+Test Suite 'BodyUITests' passed at 2026-12-22 22:09:03.676.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'COACHUITests.xctest' passed at 2026-12-22 22:09:03.677.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+Test Suite 'Selected tests' passed at 2026-12-22 22:09:03.678.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.005) seconds
