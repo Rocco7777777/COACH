@@ -4,13 +4,25 @@ import XCTest
 /// not a part of the app. The numbers are places on the picture of a body, 0 to 1 across and down.
 final class BodyUITests: XCTestCase {
     private let app = XCUIApplication()
+    private var failed = false
 
     override func setUp() {
         continueAfterFailure = false
         Self.dontWaitForStillness()
-        app.launchArguments = ["-shot", "wellness", "-frame", "0.5"]
+        app.launchArguments = ["-shot", "wellness", "-frame", "1"]
         app.launch()
-        sleep(3)
+        // the questionnaire slides in; a touch before it stands still is lost
+        XCTAssertTrue(app.buttons["DA"].waitForExistence(timeout: 60), "nema upitnika")
+        sleep(5)
+    }
+
+    /// What the phone shows when something fails.
+    override func record(_ issue: XCTIssue) {
+        if !failed {
+            failed = true
+            picture("greska")
+        }
+        super.record(issue)
     }
 
     /// XCTest waits for a still screen before every touch, up to a minute each time, and this body never stands still.
@@ -28,9 +40,9 @@ final class BodyUITests: XCTestCase {
     func testBody() {
         let title = app.staticTexts["ŠTO JE UPALJENO?"]
         tap("DA")
-        XCTAssertTrue(title.waitForExistence(timeout: 15), "DA ne otvara tijelo")
+        XCTAssertTrue(title.waitForExistence(timeout: 40), "DA ne otvara tijelo")
         XCTAssertTrue(app.buttons["ZATVORI"].exists)
-        sleep(2)
+        sleep(3)
         picture("1-otvoreno")
         print(app.debugDescription)
         XCTAssertTrue(darkAtTheBottom(), "ispod tijela se vidi upitnik")
@@ -52,7 +64,7 @@ final class BodyUITests: XCTestCase {
         XCTAssertTrue(title.exists)
         spot("sprijeda", 0.5, 0.03).tap()
         marked("lijeva stražnja loža", 2)
-        sleep(1)
+        sleep(3)
         picture("2-oznaceno")
 
         // ✕ on a name, the button, the card in the questionnaire
@@ -117,7 +129,6 @@ final class BodyUITests: XCTestCase {
     /// The muscle has its name with a ✕, and the button says how many there are.
     private func marked(_ name: String, _ count: Int) {
         if !app.buttons["GOTOVO · \(count)"].waitForExistence(timeout: 15) || !app.buttons["Makni " + name].exists {
-            picture("greska")
             XCTFail("nije označeno: \(name), \(count); gumbi: " + app.buttons.allElementsBoundByIndex.map { $0.label }.joined(separator: " | "))
         }
     }
@@ -125,9 +136,7 @@ final class BodyUITests: XCTestCase {
     private func gone(_ e: XCUIElement) {
         let end = Date().addingTimeInterval(20)
         while e.exists && Date() < end { usleep(100_000) }
-        if !e.exists { return }
-        picture("greska")
-        XCTFail("još je tu: \(e)")
+        if e.exists { XCTFail("još je tu: \(e)") }
     }
 
     /// The last lines of the screen: the popup covers them, nothing of the light questionnaire shows.

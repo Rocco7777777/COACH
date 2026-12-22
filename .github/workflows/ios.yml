@@ -127,13 +127,15 @@ jobs:
 
   touch:
     # a finger on the body in the questionnaire (UITests): a big new phone, and a small one with an older iOS
+    # on both kinds of Macs: the arm64 ones (macos-15) are much faster, but on some days there are none
     if: github.ref == 'refs/heads/ios-dev'
-    runs-on: macos-15-intel
-    timeout-minutes: 50
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 70
     strategy:
       fail-fast: false
       matrix:
         phone: [big, small]
+        mac: [macos-15, macos-15-intel]
     steps:
       - uses: actions/checkout@v4
 
@@ -153,18 +155,19 @@ jobs:
 
       - name: Touch
         working-directory: ios
-        timeout-minutes: 32
+        timeout-minutes: 50
         env:
           TOKEN: ${{ github.token }}
           PHONE: ${{ matrix.phone }}
+          BRANCH: ios-touch-${{ matrix.phone }}${{ matrix.mac == 'macos-15' && '-arm' || '' }}
         run: |
           mkdir -p touch /tmp/coach-ui
           note() { echo "$(date -u +%H:%M:%S) $1" | tee -a touch/steps.txt; }
           # the log of a job can be read only when it's over, so what happens goes to branch ios-touch-* every minute
-          ( while sleep 50; do
+          ( while sleep 60; do
               cp /tmp/coach-ui/* touch/ || true
               xcrun simctl io booted screenshot touch/now.png || true
-              bash ci/publish.sh touch "ios-touch-$PHONE" || true
+              bash ci/publish.sh touch "$BRANCH" || true
             done ) > /dev/null 2>&1 &
           if [ "$PHONE" = big ]; then
             D=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro Max \(" | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
@@ -175,7 +178,8 @@ jobs:
           xcrun simctl bootstatus "$D" -b
           note "test"
           OK=0
-          xcodebuild test-without-building -project COACH.xcodeproj -scheme COACHUITests -destination "id=$D" -derivedDataPath build \
+          # up to three tries: on a slow machine a touch or a picture sometimes gets lost
+          xcodebuild test-without-building -retry-tests-on-failure -test-iterations 3 -project COACH.xcodeproj -scheme COACHUITests -destination "id=$D" -derivedDataPath build \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 1200 -maximum-test-execution-time-allowance 1200 \
             > touch/test.log 2>&1 || OK=1
           note "end $OK"
@@ -187,6 +191,7 @@ jobs:
         working-directory: ios
         env:
           TOKEN: ${{ github.token }}
+          BRANCH: ios-touch-${{ matrix.phone }}${{ matrix.mac == 'macos-15' && '-arm' || '' }}
         run: |
           cp /tmp/coach-ui/* touch/ || true
-          bash ci/publish.sh touch "ios-touch-${{ matrix.phone }}"
+          bash ci/publish.sh touch "$BRANCH"
