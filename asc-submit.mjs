@@ -9,12 +9,12 @@ import fs from 'node:fs';
 
 const BASE = process.env.ASC_BASE || 'https://api.appstoreconnect.apple.com';
 const BUNDLE = 'com.coach.mojaaplikacija';
-const VERSION = '1.3';
+const VERSION = '1.5';
 // the TestFlight build number (= the GitHub Actions run number of the upload)
-const BUILD = process.env.ASC_BUILD || '29';
+const BUILD = process.env.ASC_BUILD || '46';
 // the versions before, newest first; one that never reached the App Store has its text added under this version's
 // text, and an unsent draft of one of them becomes this version (App Store Connect allows one open version)
-const PREVS = ['1.2', '1.1'];
+const PREVS = ['1.4'];
 // released by Apple as soon as it is approved, like 1.0
 const RELEASE = 'AFTER_APPROVAL';
 const NEWS = JSON.parse(fs.readFileSync(new URL('./whats-new.json', import.meta.url), 'utf8'));

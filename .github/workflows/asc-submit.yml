@@ -1,7 +1,7 @@
 name: App Store submit
 
-# Rocco's ask in the project thread (2026-12-14, "iphone azuriraj sam odma"): version 1.3 of COACH (an unsent 1.2 or 1.1 draft becomes 1.3),
-# add the build and What's New, submit it to Apple and release it when approved. Runs once per push to this branch.
+# Version 1.5 of COACH (an unsent 1.4 draft becomes 1.5): add the build and What's New, submit it to Apple and release it
+# when approved. Pushed only after the owner said yes to this version. Runs once per push to this branch.
 on:
   push:
     branches: [asc-submit]
