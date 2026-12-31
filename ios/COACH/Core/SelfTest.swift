@@ -82,6 +82,18 @@ enum SelfTest {
         check("sekunde uz minutu plana", TimeFieldView.takesMinute("28", 90) && !TimeFieldView.takesMinute("59", 60)
               && !TimeFieldView.takesMinute("90", 240) && !TimeFieldView.takesMinute("", 90))
         check("lijepljenje", Fmt.glue("4 × 5  ·  Petra N.") == "4\u{00A0}×\u{00A0}5\u{00A0}\u{00A0}·  Petra\u{00A0}N." && Fmt.comma("1:02.45") == "1:02,45")
+        // 2.12 / 1.6: an isometric hold with reps (3 × 5 × 3 s), also someone's own reps
+        var hold = gym("h", 3, "", "")
+        hold["unit"] = "s"; hold["reps"] = "3"; hold["hreps"] = "5"
+        check("izometrija s ponavljanjima", Model.plan(hold) == "3 × 5 × 3 s")
+        hold["per"] = ["a": ["hreps": "4"]]
+        check("vlastita ponavljanja izometrije", Model.plan(Model.forAthlete(hold, "a")) == "3 × 4 × 3 s" && Model.ownText(hold, "a") == "4 pon.")
+        var plain = gym("p", 3, "100", "8")
+        plain["hreps"] = "5"; plain["per"] = ["a": ["hreps": "4"]]
+        check("hreps samo uz sekunde", Model.plan(plain) == "3 × 5  ·  100 kg  ·  @8" && Model.own(plain, "a") == nil)
+        var old = gym("o", 3, "", "")
+        old["unit"] = "s"; old["reps"] = "45"
+        check("stara izometrija ista", Model.plan(old) == "3 × 45 s")
         body(s, check)
         for id in ["st_src", "st_soon"] { s.delete(Store.sessions, id) }
         for a in ["demo_ivan", "demo_luka", "demo_marko"] { s.delete(Store.results, Model.resultId("st_src", a)) }

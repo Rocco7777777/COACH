@@ -30,6 +30,9 @@ struct SettingsView: View {
     @State private var deleting = false
     @State private var alerts = Prefs.trainingAlerts
     @State private var licence = false
+    @State private var renaming = false
+    @State private var newName = ""
+    @State private var shownName = Prefs.name
 
     var body: some View {
         ScrollView {
@@ -66,6 +69,11 @@ struct SettingsView: View {
                  : "Brišu se tvoj račun, svi tvoji rezultati s treninga i natjecanja, stari rekordi, trčanja i dnevnik.\n\nOvo se ne može vratiti.")
         }
         // the body in the questionnaire is drawn from an MIT-licensed package; its text has to come with the app
+        .alert("Promijeni ime", isPresented: $renaming) {
+            TextField("Ime i prezime", text: $newName).textInputAutocapitalization(.words)
+            Button("Spremi") { renameMe() }
+            Button("Odustani", role: .cancel) {}
+        }
         .alert("Crtež tijela", isPresented: $licence) {
             Button("Zatvori", role: .cancel) {}
         } message: {
@@ -97,8 +105,17 @@ struct SettingsView: View {
     private var accountCard: some View {
         Card {
             Label12(Prefs.isCoach ? "Prijavljen kao trener" : "Prijavljen kao sportaš")
-            Text(Prefs.name.uppercased()).font(C.display(22)).foregroundColor(C.ink).padding(.top, 6)
+            Text(shownName.uppercased()).font(C.display(22)).foregroundColor(C.ink).padding(.top, 6)
             Text(Prefs.email).font(C.text(14)).foregroundColor(C.muted).padding(.top, 2)
+            Button {
+                newName = shownName
+                renaming = true
+            } label: {
+                Text("Promijeni ime").font(C.bold(14)).foregroundColor(C.blue)
+                    .frame(minHeight: 36).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 2)
             if !Prefs.teamName.isEmpty {
                 Text(teamText)
                     .font(C.bold(14)).foregroundColor(C.ink).padding(.top, 6)
@@ -166,6 +183,21 @@ struct SettingsView: View {
     private var waiting: String? {
         if store.demo || store.pending == 0 { return nil }
         return "Čeka slanje: \(store.pending). Šalje se samo čim ima interneta."
+    }
+
+    /// Anyone can change their own name (profiles.name); the team sees it after its next refresh.
+    private func renameMe() {
+        let n = newName.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        if n.isEmpty || n == shownName { return }
+        Task {
+            do {
+                try await store.renameMe(n)
+                shownName = n
+                Toast.shared.show("Ime je promijenjeno.")
+            } catch {
+                Toast.shared.show("Ime nije promijenjeno: " + error.localizedDescription)
+            }
+        }
     }
 
     private func deleteAccount() {

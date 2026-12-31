@@ -322,6 +322,21 @@ struct ItemEditCard: View {
         Binding(get: { s["items"][index].string(key) }, set: { s["items"][index][key] = .str($0); dirty = true })
     }
 
+    /// The plan's Serije / Ponav. / Sek. of a gym item: what the coach types there is for everyone,
+    /// so any athlete's own number in that field goes (their own kg and @ stay).
+    private func forAll(_ key: String) -> Binding<String> {
+        Binding(get: { s["items"][index].string(key) }, set: { v in
+            if v == s["items"][index].string(key) { return }
+            s["items"][index][key] = .str(v)
+            var per = s["items"][index]["per"]
+            if per.isObject {
+                for k in per.keys where per[k].isObject { per[k].remove(key) }
+                s["items"][index]["per"] = per
+            }
+            dirty = true
+        })
+    }
+
     /// A number with decimals: shown with a comma, however it was saved.
     private func comma(_ key: String) -> Binding<String> {
         let b = f(key)
@@ -457,10 +472,12 @@ struct ItemEditCard: View {
         }
         .padding(.top, 8)
         HStack(spacing: 6) {
-            Field(label: "Serije") { TextField("3", text: f("sets")).keyboardType(.numberPad).input(center: true) }
-            Field(label: hold ? "Sek." : "Ponav.") { TextField(hold ? "30" : "8", text: f("reps")).keyboardType(.numbersAndPunctuation).input(center: true) }
+            Field(label: "Serije") { TextField("3", text: forAll("sets")).keyboardType(.numberPad).input(center: true) }
+            // an isometric hold can have reps too: 3 × 5 × 3 s (hreps = holds per set, reps = seconds of each)
+            if hold { Field(label: "Ponav.") { TextField("–", text: forAll("hreps")).keyboardType(.numberPad).input(center: true) } }
+            Field(label: hold ? "Sek." : "Ponav.") { TextField(hold ? "30" : "8", text: forAll("reps")).keyboardType(.numbersAndPunctuation).input(center: true) }
             Field(label: "Kg") { TextField("–", text: comma("kg")).keyboardType(.decimalPad).input(center: true) }
-            Field(label: "@ RPE") { TextField("8", text: comma("rpe")).keyboardType(.decimalPad).input(center: true) }
+            Field(label: hold ? "@RPE" : "@ RPE") { TextField("8", text: comma("rpe")).keyboardType(.decimalPad).input(center: true) }
         }
         .padding(.top, 10)
         Text("@8 = 2 ponavljanja u rezervi, @10 = do otkaza.").font(C.text(11)).foregroundColor(C.muted).padding(.top, 4)
@@ -568,20 +585,24 @@ struct PerSection: View {
         let name = Text(Fmt.shortName(at.string("name"))).font(C.bold(14)).foregroundColor(C.ink)
         switch it.string("type") {
         case "gym":
+            // a hold has one box more (Serije / Ponav. / Sek. / Kg / @), so its name always goes above
+            let hold = Model.hold(it)
+            let above = C.narrow || hold
             VStack(alignment: .leading, spacing: 2) {
-                if C.narrow { nameLine(name, id) }
+                if above { nameLine(name, id) }
                 HStack(spacing: 4) {
-                    if !C.narrow { name.lineLimit(2).minimumScaleFactor(0.8).frame(width: 66, alignment: .leading) }
+                    if !above { name.lineLimit(2).minimumScaleFactor(0.8).frame(width: 66, alignment: .leading) }
                     box(id, "sets", .numberPad)
+                    if hold { box(id, "hreps", .numberPad) }
                     box(id, "reps", .numbersAndPunctuation)
                     box(id, "kg", .decimalPad)
                     box(id, "rpe", .decimalPad)
-                    if !C.narrow { remove(id) }
+                    if !above { remove(id) }
                 }
                 if !Model.kgsList(o).isEmpty {
                     // a copy from what they lifted: kg set by set; typing a kg above makes every set the same again
                     Text("Po serijama: " + Model.kgsText(o) + " kg. Upiši kg gore = iste u svim serijama.")
-                        .font(C.text(12)).foregroundColor(C.own).padding(.leading, C.narrow ? 0 : 70)
+                        .font(C.text(12)).foregroundColor(C.own).padding(.leading, above ? 0 : 70)
                 }
             }
         case "run":

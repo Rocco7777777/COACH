@@ -302,9 +302,7 @@ struct CopyTickRow: View {
 
     /// "4 × 5", "45 s" for a hold; empty when the plan has neither.
     private var planHead: String {
-        let sets = item.string("sets"), reps = item.string("reps")
-        if sets.isEmpty && reps.isEmpty { return "" }
-        return (sets.isEmpty ? "?" : sets) + " × " + (reps.isEmpty ? "?" : reps) + (Model.hold(item) ? " s" : "")
+        Model.volume(item)
     }
 
     /// Athletes with their own kg on this item, by name.

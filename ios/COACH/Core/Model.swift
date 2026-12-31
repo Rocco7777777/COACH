@@ -45,7 +45,7 @@ enum Model {
 
     static func perFields(_ type: String) -> [String] {
         switch type {
-        case "gym": return ["sets", "reps", "kg", "rpe"]
+        case "gym": return ["sets", "hreps", "reps", "kg", "rpe"]
         case "run": return ["distance", "reps", "target", "rest"]
         case "gps": return ["km", "pace"]
         default: return []
@@ -56,9 +56,12 @@ enum Model {
     static func own(_ item: JSON, _ athleteId: String) -> JSON? {
         let o = item["per"][athleteId]
         guard o.isObject else { return nil }
-        for k in perFields(item.string("type")) where !o.string(k).trimmingCharacters(in: .whitespaces).isEmpty { return o }
+        for k in perFields(item.string("type")) where counts(item, k) && !o.string(k).trimmingCharacters(in: .whitespaces).isEmpty { return o }
         return nil
     }
+
+    /// Reps of a hold (hreps) only mean something while the item is in seconds.
+    static func counts(_ item: JSON, _ key: String) -> Bool { key != "hreps" || hold(item) }
 
     /// The item as this athlete does it: the plan with the coach's numbers for them on top.
     static func forAthlete(_ item: JSON, _ athleteId: String) -> JSON {
@@ -66,7 +69,7 @@ enum Model {
         var c = item
         for k in perFields(item.string("type")) {
             let v = o.string(k).trimmingCharacters(in: .whitespaces)
-            if !v.isEmpty { c[k] = .str(v) }
+            if !v.isEmpty && counts(item, k) { c[k] = .str(v) }
         }
         let kgs = o.string("kgs").trimmingCharacters(in: .whitespaces)
         if item.string("type") == "gym" && !kgs.isEmpty { c["kgs"] = .str(kgs) }
@@ -91,7 +94,7 @@ enum Model {
         guard let o = own(item, athleteId) else { return "" }
         let type = item.string("type")
         var parts: [String] = []
-        for k in perFields(type) {
+        for k in perFields(type) where counts(item, k) {
             let v = o.string(k).trimmingCharacters(in: .whitespaces)
             if v.isEmpty {
                 // another distance without its own split: the team's split isn't for them
@@ -101,6 +104,7 @@ enum Model {
             if type == "gym" {
                 switch k {
                 case "sets": parts.append(v + (few(Int(Fmt.num(v))) ? " serije" : " serija"))
+                case "hreps": parts.append(v + " pon.")
                 case "reps": parts.append(v + (hold(item) ? " s" : " pon."))
                 case "kg": parts.append((kgsList(o).isEmpty ? number(v) : kgsText(o)) + " kg")
                 default: parts.append("@" + number(v))
@@ -119,7 +123,23 @@ enum Model {
         return parts.joined(separator: "  ·  ")
     }
 
+    /// Isometric exercise: "reps" are seconds held; "hreps", when set, how many holds per set.
     static func hold(_ item: JSON) -> Bool { item.string("unit") == "s" }
+
+    /// Holds per set of an isometric item ("5" in 3 × 5 × 3 s), or "" (also for a normal exercise).
+    static func holdReps(_ item: JSON) -> String {
+        guard hold(item) else { return "" }
+        let h = item.string("hreps").trimmingCharacters(in: .whitespaces)
+        return Fmt.num(h) > 0 ? h : ""
+    }
+
+    /// Sets and reps of a gym plan: "4 × 5", "3 × 30 s", "3 × 5 × 3 s" (a hold with reps); "" when neither is set.
+    static func volume(_ item: JSON) -> String {
+        let sets = item.string("sets"), reps = item.string("reps")
+        if sets.isEmpty && reps.isEmpty { return "" }
+        let h = holdReps(item)
+        return (sets.isEmpty ? "?" : sets) + " × " + (h.isEmpty ? "" : h + " × ") + (reps.isEmpty ? "?" : reps) + (hold(item) ? " s" : "")
+    }
 
     // MARK: kg set by set (per[athleteId].kgs = "105;105;94.5", from a copy that scaled what the athlete lifted;
     // its kg is then the heaviest, which older app versions show for every set)
@@ -284,8 +304,7 @@ enum Model {
         case "gps":
             if !item.string("pace").isEmpty { add("tempo " + item.string("pace") + "/km") }
         case "gym":
-            let sets = item.string("sets"), reps = item.string("reps")
-            if !sets.isEmpty || !reps.isEmpty { b = (sets.isEmpty ? "?" : sets) + " × " + (reps.isEmpty ? "?" : reps) + (hold(item) ? " s" : "") }
+            b = volume(item)
             if !kgsList(item).isEmpty { b += "  ·  " + kgsText(item) + " kg" }
             else if !item.string("kg").isEmpty { b += "  ·  " + number(item.string("kg")) + " kg" }
             if !item.string("rpe").isEmpty { b += "  ·  @" + number(item.string("rpe")) }

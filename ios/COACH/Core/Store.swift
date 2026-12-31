@@ -207,6 +207,22 @@ final class Store: ObservableObject {
         changed()
     }
 
+    /// The signed-in user changes their own name. Read back from the server, so a refused change isn't shown as done.
+    func renameMe(_ name: String) async throws {
+        let id = Prefs.athleteId
+        _ = try await http("PATCH", "/rest/v1/profiles?id=eq." + enc(id), JSON.obj(["name": .str(name)]).text)
+        let p = try await loadProfile()
+        guard p.string("name") == name else { throw AuthError("baza nije prihvatila promjenu") }
+        if var d = doc(Store.athletes, id) {
+            d["name"] = .str(name)
+            var m = coll(Store.athletes)
+            m[id] = d
+            cache[Store.athletes] = m
+            persist(Store.athletes)
+        }
+        changed()
+    }
+
     // MARK: leaderboards
 
     private var board: [JSON]?
